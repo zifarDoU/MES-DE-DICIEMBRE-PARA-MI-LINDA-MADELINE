@@ -56,7 +56,7 @@ $("enter").onclick=()=>{
   const t=audioStarted&&!media.ended ? media.currentTime : elapsed;
   frames.forEach((frame,i)=>{const x=(t-i*.20)/1.3;const active=x>=0&&x<=1&&!reduced;frame.style.opacity=active?String(.65*Math.sin(Math.PI*x)): '0';frame.style.transform=`translate(-50%,-50%) scale(${.05+11*Math.pow(Math.max(0,Math.min(1,x)),2)})`;});
   if(!revealed&&((audioStarted&&media.ended)||t>=duration||elapsed>=duration+1.5)){
-   revealed=true;portalPlaying=false;media.volume=.45;$("volume").value=45;random=true;$("shuffle").setAttribute("aria-pressed","true");refill();selectTrack(bag.pop()??0);$("welcome").hidden=true;$("calendar").hidden=false;$("music").hidden=false;document.body.classList.remove('portal-home');render();window.scrollTo(0,0);transition.classList.add('portal-exit');setTimeout(()=>{transition.hidden=true;document.body.classList.remove('entering-portal');},reduced?0:550);return;
+   revealed=true;portalPlaying=false;media.volume=.35;$("volume").value=35;random=true;$("shuffle").setAttribute("aria-pressed","true");refill();selectTrack(bag.pop()??0);$("welcome").hidden=true;$("calendar").hidden=false;$("music").hidden=false;document.body.classList.remove('portal-home');render();window.scrollTo(0,0);transition.classList.add('portal-exit');setTimeout(()=>{transition.hidden=true;document.body.classList.remove('entering-portal');},reduced?0:550);return;
   }requestAnimationFrame(tick);
  }requestAnimationFrame(tick);
 };
@@ -107,6 +107,6 @@ $("music").onclick=()=>{if(media.paused && $("music").textContent.includes("Acti
 $("play").onclick=()=>{if(track<0){refill();selectTrack(random?bag.pop():0)}else if(media.paused)start();else media.pause()};
 $("next").onclick=advance;$("prev").onclick=()=>{if(media.currentTime>3){media.currentTime=0;return}if(history.length)selectTrack(history.pop(),true,false);else selectTrack((track+tracks.length-1)%tracks.length)};
 $("shuffle").onclick=()=>{random=!random;refill();$("shuffle").setAttribute('aria-pressed',String(random))};$("repeat").onclick=()=>{repeat=!repeat;$("repeat").setAttribute('aria-pressed',String(repeat))};
-media.volume=.45;$("volume").oninput=()=>{media.volume=Number($("volume").value)/100};$("seek").oninput=()=>{if(Number.isFinite(media.duration))media.currentTime=media.duration*Number($("seek").value)/1000};
+media.volume=.35;$("volume").value=35;$("volume").oninput=()=>{media.volume=Number($("volume").value)/100};$("seek").oninput=()=>{if(Number.isFinite(media.duration))media.currentTime=media.duration*Number($("seek").value)/1000};
 function updateTime(){$("elapsed").textContent=fmt(media.currentTime);$("duration").textContent=fmt(media.duration);$("seek").value=Number.isFinite(media.duration)&&media.duration>0?Math.round(media.currentTime/media.duration*1000):0}
 ['timeupdate','loadedmetadata','durationchange','emptied'].forEach(e=>media.addEventListener(e,updateTime));['play','pause'].forEach(e=>media.addEventListener(e,paint));media.addEventListener('ended',()=>{if(portalPlaying)return;if(repeat){media.currentTime=0;start()}else advance()});media.addEventListener('error',()=>{$("audio-status").textContent="Archivo de audio no disponible.";paint()});paint();render();
