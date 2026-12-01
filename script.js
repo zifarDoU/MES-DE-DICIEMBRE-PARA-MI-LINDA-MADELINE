@@ -62,13 +62,13 @@ $("enter").onclick=()=>{
 };
 let last=order.filter(available).length;setInterval(()=>{const count=order.filter(available).length;if(count!==last){last=count;render()}if(current!==null)fillGift(current)},1000);
 // Partículas especiales: probabilidades por oportunidad, con límite visual.
-const stickerSets={shin:[1,2,3,4].map(i=>`stickers/shin-${i}.webp`),minion:[1,2,3,4].map(i=>`stickers/minion-${i}.webp`),photo:["stickers/am.webp"]};
+const stickerSets={shin:[1,2,3,4].map(i=>`stickers/shin-${i}.webp`),minion:[1,2,3,4].map(i=>`stickers/minion-${i}.webp`),teto:[1,2].map(i=>`stickers/teto-${i}.webp`),photo:["stickers/am.webp"]};
 const loaded=new Set(); Object.values(stickerSets).flat().forEach(src=>{const img=new Image();img.onload=()=>loaded.add(src);img.src=src});
 const snow=$("snow");
 function spawnParticle(initial=false){
  const mobile=matchMedia("(max-width: 650px)").matches;
  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
- const r=Math.random(), kind=r<.75?null:r<.85?"shin":r<.95?"minion":"photo";
+ const r=Math.random(), kind=r<.75?null:r<.83?"shin":r<.91?"minion":r<.96?"teto":"photo";
  const options=kind?stickerSets[kind].filter(src=>loaded.has(src)):[];
  const special=!$("calendar").hidden&&options.length&&snow.querySelectorAll(".special-flake").length<(mobile?2:3)&&!(kind==="photo"&&snow.querySelector(".photo-flake"));
  const f=document.createElement(special?"img":"span");
