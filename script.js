@@ -22,8 +22,8 @@ function showGift(day){letterOpen=false; $("envelope").classList.remove("unseale
 $("envelope").onclick=()=>{if(current!==1||!available(1)||letterOpen)return;letterOpen=true;$("envelope").classList.add("unsealed");$("envelope").setAttribute("aria-expanded","true");fillGift(1);};
 $("close").onclick=$("done").onclick=()=>$("gift").close();$("gift").addEventListener("close",()=>current=null);
 const ambient=$("ambient"), waveAudio=$("wave-audio");
-ambient.volume=.28; waveAudio.volume=.55;
-let entering=false;
+ambient.volume=.55; waveAudio.volume=.55;
+let entering=false, portalPlaying=false;
 function startAmbient(){if(!entering && !$('welcome').hidden)ambient.play().catch(()=>{});}
 startAmbient();
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#enter'))startAmbient();});
@@ -38,15 +38,16 @@ $("enter").onclick=()=>{
  // El efecto original dura 2.5 s. El reloj de audio dirige las ondas cuando está disponible.
  const duration=2.5, started=performance.now();
  let audioStarted=false, revealed=false;
- waveAudio.currentTime=0;
- waveAudio.play().then(()=>{audioStarted=true;}).catch(()=>{});
+ // Reutilizar el reproductor que se activa con el toque, incluso durante la transición.
+ portalPlaying=true; media.src=waveAudio.getAttribute("src"); media.volume=.55;
+ media.play().then(()=>{audioStarted=true;}).catch(()=>{});
  const frames=[...transition.querySelectorAll('span')];
  function tick(now){
   const elapsed=(now-started)/1000;
-  const t=audioStarted&&!waveAudio.ended ? waveAudio.currentTime : elapsed;
+  const t=audioStarted&&!media.ended ? media.currentTime : elapsed;
   frames.forEach((frame,i)=>{const x=(t-i*.20)/1.3;const active=x>=0&&x<=1&&!reduced;frame.style.opacity=active?String(.65*Math.sin(Math.PI*x)): '0';frame.style.transform=`translate(-50%,-50%) scale(${.05+11*Math.pow(Math.max(0,Math.min(1,x)),2)})`;});
-  if(!revealed&&(waveAudio.ended||t>=duration||elapsed>=duration+1.5)){
-   revealed=true;waveAudio.pause();$("welcome").hidden=true;$("calendar").hidden=false;$("music").hidden=false;document.body.classList.remove('portal-home');render();window.scrollTo(0,0);transition.classList.add('portal-exit');setTimeout(()=>{transition.hidden=true;document.body.classList.remove('entering-portal');},reduced?0:550);return;
+  if(!revealed&&((audioStarted&&media.ended)||t>=duration||elapsed>=duration+1.5)){
+   revealed=true;portalPlaying=false;media.volume=.45;$("volume").value=45;random=true;$("shuffle").setAttribute("aria-pressed","true");refill();selectTrack(bag.pop()??0);$("welcome").hidden=true;$("calendar").hidden=false;$("music").hidden=false;document.body.classList.remove('portal-home');render();window.scrollTo(0,0);transition.classList.add('portal-exit');setTimeout(()=>{transition.hidden=true;document.body.classList.remove('entering-portal');},reduced?0:550);return;
   }requestAnimationFrame(tick);
  }requestAnimationFrame(tick);
 };
@@ -66,14 +67,14 @@ const media=$("tracks"); let track=-1, random=true, repeat=false, bag=[], histor
 const fmt=t=>Number.isFinite(t)?`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,"0")}`:"0:00";
 function refill(){bag=tracks.map((_,i)=>i).filter(i=>i!==track);for(let i=bag.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[bag[i],bag[k]]=[bag[k],bag[i]]}}
 function paint(){const t=tracks[track<0?0:track];$("track-title").textContent=t[0];$("track-artist").textContent=t[1];$("play").textContent=media.paused?"▶":"Ⅱ";$("play").setAttribute("aria-label",media.paused?"Reproducir":"Pausar");$("playlist").querySelectorAll('button').forEach((b,i)=>b.classList.toggle('active',i===track));}
-async function start(){try{await media.play();$("audio-status").textContent=""}catch{$("audio-status").textContent="No se pudo reproducir. Comprueba que el MP3 autorizado esté en la carpeta musica y vuelve a tocar reproducir."}paint()}
+async function start(){try{await media.play();$("audio-status").textContent="";$("music").textContent="♫ Música"}catch(e){$("audio-status").textContent=e.name==="NotAllowedError"?"Tu navegador requiere un toque para iniciar la música.":"No se pudo reproducir. Comprueba el archivo MP3 y vuelve a tocar reproducir.";$("music").textContent="♫ Activar música";}paint()}
 function selectTrack(i,play=true,remember=true){if(remember&&track>=0&&track!==i)history.push(track);track=i;bag=bag.filter(n=>n!==i);media.src='musica/'+tracks[i][2];$("audio-status").textContent="";paint();if(play)start()}
 function advance(){if(random){if(!bag.length)refill();selectTrack(bag.pop()??0)}else selectTrack((track+1)%tracks.length)}
 tracks.forEach((t,i)=>{const b=document.createElement('button');b.textContent=`${i+1}. ${t[0]} · ${t[1]}`;b.onclick=()=>selectTrack(i);$("playlist").append(b)});
-$("music").onclick=()=>{const p=$("player");p.hidden=!p.hidden;$("music").setAttribute('aria-expanded',String(!p.hidden))};$("hide-player").onclick=()=>{$("player").hidden=true;$("music").setAttribute('aria-expanded','false')};
+$("music").onclick=()=>{if(media.paused && $("music").textContent.includes("Activar"))start();const p=$("player");p.hidden=!p.hidden;$("music").setAttribute('aria-expanded',String(!p.hidden))};$("hide-player").onclick=()=>{$("player").hidden=true;$("music").setAttribute('aria-expanded','false')};
 $("play").onclick=()=>{if(track<0){refill();selectTrack(random?bag.pop():0)}else if(media.paused)start();else media.pause()};
 $("next").onclick=advance;$("prev").onclick=()=>{if(media.currentTime>3){media.currentTime=0;return}if(history.length)selectTrack(history.pop(),true,false);else selectTrack((track+tracks.length-1)%tracks.length)};
 $("shuffle").onclick=()=>{random=!random;refill();$("shuffle").setAttribute('aria-pressed',String(random))};$("repeat").onclick=()=>{repeat=!repeat;$("repeat").setAttribute('aria-pressed',String(repeat))};
-media.volume=.65;$("volume").oninput=()=>{media.volume=Number($("volume").value)/100};$("seek").oninput=()=>{if(Number.isFinite(media.duration))media.currentTime=media.duration*Number($("seek").value)/1000};
+media.volume=.45;$("volume").oninput=()=>{media.volume=Number($("volume").value)/100};$("seek").oninput=()=>{if(Number.isFinite(media.duration))media.currentTime=media.duration*Number($("seek").value)/1000};
 function updateTime(){$("elapsed").textContent=fmt(media.currentTime);$("duration").textContent=fmt(media.duration);$("seek").value=Number.isFinite(media.duration)&&media.duration>0?Math.round(media.currentTime/media.duration*1000):0}
-['timeupdate','loadedmetadata','durationchange','emptied'].forEach(e=>media.addEventListener(e,updateTime));['play','pause'].forEach(e=>media.addEventListener(e,paint));media.addEventListener('ended',()=>{if(repeat){media.currentTime=0;start()}else advance()});media.addEventListener('error',()=>{$("audio-status").textContent="Archivo de audio no disponible.";paint()});paint();render();
+['timeupdate','loadedmetadata','durationchange','emptied'].forEach(e=>media.addEventListener(e,updateTime));['play','pause'].forEach(e=>media.addEventListener(e,paint));media.addEventListener('ended',()=>{if(portalPlaying)return;if(repeat){media.currentTime=0;start()}else advance()});media.addEventListener('error',()=>{$("audio-status").textContent="Archivo de audio no disponible.";paint()});paint();render();
