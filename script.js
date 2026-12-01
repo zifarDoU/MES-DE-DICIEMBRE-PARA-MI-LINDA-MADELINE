@@ -21,7 +21,18 @@ function fillGift(day){const ready=available(day),g=gifts[day];const special=rea
 function showGift(day){letterOpen=false; $("envelope").classList.remove("unsealed"); $("envelope").setAttribute("aria-expanded","false"); current=day;fillGift(day);$("gift").showModal()}
 $("envelope").onclick=()=>{if(current!==1||!available(1)||letterOpen)return;letterOpen=true;$("envelope").classList.add("unsealed");$("envelope").setAttribute("aria-expanded","true");fillGift(1);};
 $("close").onclick=$("done").onclick=()=>$("gift").close();$("gift").addEventListener("close",()=>current=null);
-$("enter").onclick=()=>{$("enter").classList.add("open");setTimeout(()=>{$("welcome").hidden=true;$("calendar").hidden=false;render();window.scrollTo(0,0)},650)};
+$("enter").onclick=()=>{
+ const button=$("enter"), transition=$("portal-transition");
+ if(button.disabled)return; button.disabled=true;
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ button.classList.add('open');
+ const reveal=()=>{$("welcome").hidden=true;$("calendar").hidden=false;render();window.scrollTo(0,0)};
+ if(reduced){reveal();return;}
+ document.body.classList.add('entering-portal');
+ transition.hidden=false;
+ setTimeout(()=>{reveal();transition.classList.add('portal-exit');},2100);
+ setTimeout(()=>{transition.hidden=true;document.body.classList.remove('entering-portal');},2800);
+};
 let last=order.filter(available).length;setInterval(()=>{const count=order.filter(available).length;if(count!==last){last=count;render()}if(current!==null)fillGift(current)},1000);
 for(let i=0;i<24;i++){const f=document.createElement("span");f.className="flake";f.textContent=i%6===0?"✧":"•";f.style.left=Math.random()*100+"%";f.style.animationDuration=7+Math.random()*12+"s";f.style.animationDelay=-Math.random()*15+"s";$("snow").append(f)}
 // Playlist: archivos de audio autorizados en la carpeta musica.
