@@ -153,21 +153,37 @@ function updateTime(){$("elapsed").textContent=fmt(media.currentTime);$("duratio
 const treeSecretId="forgotten-tree";
 let secretAttempts=0, treeActive=false, treeStep=0, resumePlaylist=false;
 const treeAudio=$("tree-audio");treeAudio.volume=.4;
-const treeGiftContent="Aún no hay nada aquí, vuelve más tarde.";
+const treeGiftContent="Un pequeño recuerdo guardado entre notas y estrellas. Este es un mensaje provisional.";
+const boxAudio=$("box-audio");boxAudio.volume=.35;let boxTimer=null,boxWound=false;
 function treeFound(){return progressState.secrets[treeSecretId]===true;}
-function renderEggs(){const box=$("secret-eggs");box.replaceChildren();box.hidden=!treeFound();if(treeFound()){const b=document.createElement("button");b.type="button";b.setAttribute("aria-label","Volver al árbol olvidado");b.title="Volver al árbol olvidado";b.textContent="🥚";const check=document.createElement("span");check.className="egg-check";check.textContent="✓";b.append(check);b.onclick=()=>enterTree();box.append(b);}}
+function renderEggs(){updateHints();const box=$("secret-eggs");box.replaceChildren();box.hidden=!treeFound();if(treeFound()){const b=document.createElement("button");b.type="button";b.setAttribute("aria-label","Volver al árbol olvidado");b.title="Volver al árbol olvidado";b.textContent="🥚";const check=document.createElement("span");check.className="egg-check";check.textContent="✓";b.append(check);b.onclick=()=>enterTree();box.append(b);}}
 function secretChance(n){return n<=2?0:n<=5?.05:n<=8?.10:n<=12?.15:.20;}
 function secretAttempt(){if(treeActive||treeFound()||$("calendar").hidden)return;secretAttempts++;if(Math.random()<secretChance(secretAttempts)){secretAttempts=0;enterTree();}}
-function enterTree(){if(treeActive||$("calendar").hidden)return;treeActive=true;treeStep=0;cancelTreeTyping();$("tree-exit").hidden=!treeFound();resumePlaylist=!media.paused;media.pause();$("player").hidden=true;$("music").setAttribute("aria-expanded","false");$("music").hidden=true;$("tree-room").hidden=false;document.body.classList.add("tree-active");$("calendar").inert=true;$("tree-hint").hidden=false;$("tree-dialog").hidden=true;$("tree-choice").hidden=true;$("tree-next").hidden=false;$("tree-touch").disabled=false;treeAudio.currentTime=0;treeAudio.play().catch(()=>{});$("tree-touch").focus({preventScroll:true});}
-function leaveTree(){if(!treeActive)return;treeActive=false;cancelTreeTyping();treeAudio.pause();if($("tree-gift").open)$("tree-gift").close();$("tree-room").hidden=true;document.body.classList.remove("tree-active");$("calendar").inert=false;$("music").hidden=false;renderEggs();if(resumePlaylist)start();}
+function enterTree(){if(treeActive||$("calendar").hidden)return;treeActive=true;treeStep=0;updateHints();cancelTreeTyping();$("tree-exit").hidden=!treeFound();resumePlaylist=!media.paused;media.pause();$("player").hidden=true;$("music").setAttribute("aria-expanded","false");$("music").hidden=true;$("tree-room").hidden=false;document.body.classList.add("tree-active");$("calendar").inert=true;$("tree-hint").hidden=false;$("tree-dialog").hidden=true;$("tree-choice").hidden=true;$("tree-next").hidden=false;$("tree-touch").disabled=false;treeAudio.currentTime=0;treeAudio.play().catch(()=>{});$("tree-touch").focus({preventScroll:true});}
+function leaveTree(){if(!treeActive)return;treeActive=false;cancelTreeTyping();treeAudio.pause();stopMusicbox();if($("tree-gift").open)$("tree-gift").close();$("tree-room").hidden=true;document.body.classList.remove("tree-active");$("calendar").inert=false;$("music").hidden=false;renderEggs();if(resumePlaylist)start();}
 let treeTypingTimer=null;
 function cancelTreeTyping(){clearInterval(treeTypingTimer);treeTypingTimer=null;}
 function typeTreeLine(text,done){cancelTreeTyping();const line=$("tree-line");line.textContent="";let i=0;const finish=()=>{cancelTreeTyping();line.textContent=text;done();};if(matchMedia("(prefers-reduced-motion: reduce)").matches){finish();return;}treeTypingTimer=setInterval(()=>{line.textContent=text.slice(0,++i);if(i>=text.length)finish();},34);}
-function showTreeGift(){treeStep=3;progressState.secrets[treeSecretId]=true;if(!localPreview)saveProgress();renderEggs();$("tree-dialog").hidden=true;$("tree-gift-text").textContent=treeGiftContent;$("tree-gift").showModal();}
+function showTreeGift(){treeStep=3;progressState.secrets[treeSecretId]=true;if(!localPreview)saveProgress();renderEggs();$("tree-dialog").hidden=true;$("tree-gift-text").textContent=treeGiftContent;resetMusicbox();$("tree-gift").showModal();}
 $("tree-touch").onclick=()=>{if(!treeActive||treeStep!==0)return;if(treeAudio.paused)treeAudio.play().catch(()=>{});if(treeFound()){showTreeGift();return;}treeStep=1;$("tree-hint").hidden=true;$("tree-dialog").hidden=false;$("tree-next").hidden=true;typeTreeLine("* Bien, hay un hombre ahí.",()=>{$("tree-next").hidden=false;});};
 $("tree-next").onclick=()=>{if(treeStep!==1||treeTypingTimer!==null)return;treeStep=2;$("tree-next").hidden=true;typeTreeLine("* Te está ofreciendo un regalo, ¿aceptas?",()=>{$("tree-choice").hidden=false;});};
 $("tree-yes").onclick=()=>{if(treeStep===2&&treeTypingTimer===null)showTreeGift();};
 $("tree-no").onclick=leaveTree;$("tree-exit").onclick=leaveTree;$("tree-return").onclick=leaveTree;$("tree-gift").addEventListener("close",leaveTree);
+// V2.7: pistas y cajita musical. El árbol conserva su audio hasta dar cuerda.
+let hintIndex=0;
+const hints=["A veces, regresar al mismo lugar puede llevarte a uno completamente diferente...","No todas las sorpresas tienen un número. Intenta entrar y salir de los regalos.","Incluso los regalos bloqueados pueden conducirte a un lugar inesperado."];
+function updateHints(){const visible=!$("calendar").hidden&&!treeActive;$("hints-toggle").hidden=!visible;if(!visible)closeHints();$("hint-text").textContent=treeFound()?"Has encontrado un secreto. Quizá haya otros esperando en los próximos días...":hints[hintIndex];$("hint-next").hidden=treeFound()||hintIndex>=hints.length-1;}
+function closeHints(){$("hints-panel").hidden=true;$("hints-toggle").setAttribute("aria-expanded","false");}
+$("hints-toggle").onclick=()=>{if(!$("hints-panel").hidden){closeHints();return;}hintIndex=0;updateHints();$("hints-panel").hidden=false;$("hints-toggle").setAttribute("aria-expanded","true");};
+$("hints-close").onclick=closeHints;
+$("hint-next").onclick=()=>{hintIndex=Math.min(hints.length-1,hintIndex+1);updateHints();};
+new MutationObserver(updateHints).observe($("calendar"),{attributes:true,attributeFilter:["hidden"]});
+function stopMusicbox(){clearTimeout(boxTimer);boxTimer=null;boxAudio.pause();boxAudio.currentTime=0;}
+function resetMusicbox(){stopMusicbox();boxWound=false;$("wind-instruction").textContent="Dale cuerda a la cajita musical.";$("wind-box").disabled=false;$("wind-box").classList.remove("winding","opened");$("musicbox-stage").hidden=false;$("musicbox-reward").hidden=true;$("musicbox-status").textContent="";$("box-audio-status").textContent="";$("box-retry").hidden=true;}
+function playBox(){boxAudio.play().then(()=>{$("box-retry").hidden=true;$("box-audio-status").textContent="";}).catch(()=>{if(!treeActive||!boxWound)return;$("box-retry").hidden=false;$("box-audio-status").textContent="Toca para activar la melodía.";});}
+$("box-retry").onclick=playBox;
+$("wind-box").onclick=()=>{if(!treeActive||boxWound)return;boxWound=true;$("wind-box").disabled=true;treeAudio.pause();$("wind-box").classList.add("winding");$("musicbox-status").textContent="La cajita comienza a despertar…";playBox();boxTimer=setTimeout(()=>{if(!treeActive)return;$("wind-box").classList.remove("winding");$("wind-box").classList.add("opened");$("musicbox-status").textContent="";$("wind-instruction").textContent="Una melodía para ti.";$("musicbox-reward").hidden=false;},matchMedia("(prefers-reduced-motion: reduce)").matches?0:1250);};
+
 renderEggs();
 // Acceso de prueba determinista, únicamente desde archivo local o localhost.
 if(localPreview&&new URLSearchParams(location.search).get("secret")==="tree"){
