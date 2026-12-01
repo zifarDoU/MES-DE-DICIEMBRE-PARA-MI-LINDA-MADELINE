@@ -4,7 +4,7 @@ const gifts = {
 Recuerdas ese 10 de Febrero? Es el día en el que nos vimos por primera vez... Verdaderamente fue una experiencia muy linda para mi porque aunque yo hablaba y decía cualquier cosa para que te rieras y usted más reservada porque recién nos conocíamos pues sentí una conexión especial que fue el cual nos empezó a unir más y más y más hasta llegar al día que nos encontramos hoy, hoy 1 de Diciembre.
 
 Eres mi espíritu de la navidad amor, la persona que más he visto entusiasmada por la navidad genuinamente  y eres mi lucesita en la oscuridad. <3`, image:"foto-dia1.jpg"},
-  24: {title:"Feliz Nochebuena", text:"Que esta Navidad esté llena de momentos bonitos y recuerdos especiales. Con amor, A+M."}
+  24: {title:"Feliz Nochebuena", text:"Si llegas a ver esto Made o alguien que sepa que no sapee el codigo q los estoy vigilando... Y actualizando KNDJKJSDAJKADSSADKJ"}
 };
 const YEAR=2026, ZONE="America/Guayaquil";
 const $=id=>document.getElementById(id);
