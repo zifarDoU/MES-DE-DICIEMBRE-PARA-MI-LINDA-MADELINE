@@ -13,11 +13,12 @@ const order=[7,15,1,22,24,4,13,9,20,18,2,11,5,17,8,21,3,14,23,6,16,10,19,12];
 const colors=["cream","wine","red","cream","gold","cream","wine","red","green"];
 let opened=[];try{opened=JSON.parse(localStorage.getItem("am-opened-2026")||"[]");if(!Array.isArray(opened))opened=[]}catch{}
 function unlockAt(day){return new Date(`${YEAR}-12-${String(day).padStart(2,"0")}T00:00:00-05:00`).getTime()}
-function available(day){return Date.now()>=unlockAt(day)}
+const localPreview=(location.protocol==="file:"||["localhost","127.0.0.1","[::1]"].includes(location.hostname))&&new URLSearchParams(location.search).get("preview")==="1";
+function available(day){return (localPreview&&day===1)||Date.now()>=unlockAt(day)}
 function countdown(day){let s=Math.max(0,Math.ceil((unlockAt(day)-Date.now())/1000));return `${Math.floor(s/86400)} días, ${Math.floor(s%86400/3600)} h, ${Math.floor(s%3600/60)} min y ${s%60} s`}
 let current=null, letterOpen=false;
-function render(){const grid=$("days");grid.replaceChildren();order.forEach((day,i)=>{const b=document.createElement("button");b.className=`tile ${day===24?"gold":colors[i%colors.length]} ${[1,9,17,23].includes(day)?"wide":""} ${[13,5].includes(day)?"tall":""} ${opened.includes(day)?"opened":""}`;const status=document.createElement("small");status.textContent=available(day)?(opened.includes(day)?"♥ Abierto":"✦ Abrir"):"🔒";const n=document.createElement("strong");n.textContent=day;b.append(status,n);b.setAttribute("aria-label",`Día ${day}, ${available(day)?"disponible":"bloqueado"}`);b.onclick=()=>showGift(day);grid.append(b)});$("progress").textContent=`${order.filter(available).length} de 24 sorpresas disponibles · Hora de Ecuador`}
-function fillGift(day){const ready=available(day),g=gifts[day];const special=ready&&day===1; $("envelope").hidden=!special; $("envelope-hint").hidden=!special||letterOpen; $("letter").hidden=special&&!letterOpen; $("letter-signature").hidden=!special; $("letter").classList.toggle("special-letter",special);$("gift-date").textContent=`${day} DE DICIEMBRE`;$("gift-icon").textContent=ready?"♥":"🔒";$("gift-title").textContent=ready?(g?.title||"Una sorpresa en camino"):"Aún no es el momento";$("gift-text").textContent=ready?(g?.text||"Este regalito todavía se está preparando. Vuelve pronto."):`Podrás abrir esta sorpresa en:\n${countdown(day)}`;const img=$("gift-image"),link=$("gift-link");img.hidden=!(ready&&g?.image);if(!img.hidden){if(img.getAttribute("src")!==g.image)img.src=g.image;}else img.removeAttribute("src");link.hidden=!(ready&&g?.link);if(!link.hidden)link.href=g.link;else link.removeAttribute("href");if(ready&&g&&!opened.includes(day)){opened.push(day);try{localStorage.setItem("am-opened-2026",JSON.stringify(opened))}catch{}render()}}
+function render(){const grid=$("days");grid.replaceChildren();order.forEach((day,i)=>{const b=document.createElement("button");b.className=`tile ${day===24?"gold":colors[i%colors.length]} ${[1,9,17,23].includes(day)?"wide":""} ${[13,5].includes(day)?"tall":""} ${opened.includes(day)?"opened":""}`;const status=document.createElement("small");status.textContent=available(day)?(opened.includes(day)?"♥ Abierto":"✦ Abrir"):"🔒";const n=document.createElement("strong");n.textContent=day;b.append(status,n);b.setAttribute("aria-label",`Día ${day}, ${available(day)?"disponible":"bloqueado"}`);b.onclick=()=>showGift(day);grid.append(b)});$("progress").textContent=`${order.filter(available).length} de 24 sorpresas disponibles · Hora de Ecuador${localPreview?" · Vista previa local":""}`}
+function fillGift(day){const ready=available(day),g=gifts[day];const special=ready&&day===1; $("envelope").hidden=!special; $("envelope-hint").hidden=!special||letterOpen; $("letter").hidden=special&&!letterOpen; $("letter-signature").hidden=!special; $("letter").classList.toggle("special-letter",special);$("gift-date").textContent=`${day} DE DICIEMBRE`;$("gift-icon").textContent=ready?"♥":"🔒";$("gift-title").textContent=ready?(g?.title||"Una sorpresa en camino"):"Aún no es el momento";$("gift-text").textContent=ready?(g?.text||"Este regalito todavía se está preparando. Vuelve pronto."):`Podrás abrir esta sorpresa en:\n${countdown(day)}`;const img=$("gift-image"),link=$("gift-link");img.hidden=!(ready&&g?.image);if(!img.hidden){if(img.getAttribute("src")!==g.image)img.src=g.image;}else img.removeAttribute("src");link.hidden=!(ready&&g?.link);if(!link.hidden)link.href=g.link;else link.removeAttribute("href");if(ready&&g&&!localPreview&&!opened.includes(day)){opened.push(day);try{localStorage.setItem("am-opened-2026",JSON.stringify(opened))}catch{}render()}}
 function showGift(day){letterOpen=false; $("envelope").classList.remove("unsealed"); $("envelope").setAttribute("aria-expanded","false"); current=day;fillGift(day);$("gift").showModal()}
 $("envelope").onclick=()=>{if(current!==1||!available(1)||letterOpen)return;letterOpen=true;$("envelope").classList.add("unsealed");$("envelope").setAttribute("aria-expanded","true");fillGift(1);};
 $("close").onclick=$("done").onclick=()=>$("gift").close();$("gift").addEventListener("close",()=>current=null);
@@ -60,7 +61,30 @@ $("enter").onclick=()=>{
  }requestAnimationFrame(tick);
 };
 let last=order.filter(available).length;setInterval(()=>{const count=order.filter(available).length;if(count!==last){last=count;render()}if(current!==null)fillGift(current)},1000);
-for(let i=0;i<24;i++){const f=document.createElement("span");f.className="flake";f.textContent=i%6===0?"✧":"•";f.style.left=Math.random()*100+"%";f.style.animationDuration=7+Math.random()*12+"s";f.style.animationDelay=-Math.random()*15+"s";$("snow").append(f)}
+// Partículas especiales: probabilidades por oportunidad, con límite visual.
+const stickerSets={shin:[1,2,3,4].map(i=>`stickers/shin-${i}.webp`),minion:[1,2,3,4].map(i=>`stickers/minion-${i}.webp`),photo:["stickers/am.webp"]};
+const loaded=new Set(); Object.values(stickerSets).flat().forEach(src=>{const img=new Image();img.onload=()=>loaded.add(src);img.src=src});
+const snow=$("snow");
+function spawnParticle(initial=false){
+ const mobile=matchMedia("(max-width: 650px)").matches;
+ if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ const r=Math.random(), kind=r<.75?null:r<.85?"shin":r<.95?"minion":"photo";
+ const options=kind?stickerSets[kind].filter(src=>loaded.has(src)):[];
+ const special=!$("calendar").hidden&&options.length&&snow.querySelectorAll(".special-flake").length<(mobile?2:3)&&!(kind==="photo"&&snow.querySelector(".photo-flake"));
+ const f=document.createElement(special?"img":"span");
+ const duration=special?8+Math.random()*5:7+Math.random()*12;
+ f.className=special?`flake special-flake ${kind==="photo"?"photo-flake":""}`:"flake";
+ if(special){f.src=options[Math.floor(Math.random()*options.length)];f.alt="";f.style.width=(35+Math.random()*(mobile?15:30))+"px";f.style.setProperty("--turn",(Math.random()*70-35)+"deg");f.onerror=()=>f.remove();}
+ else f.textContent=Math.random()<.17?"✧":"•";
+ f.style.left=(special?(4+Math.random()*82):Math.random()*100)+"%";
+ f.style.animationDuration=duration+"s";
+ f.style.animationDelay=initial?(-Math.random()*duration)+"s":"0s";
+ f.addEventListener("animationend",()=>f.remove(),{once:true});
+ snow.append(f);
+}
+for(let i=0;i<24;i++)spawnParticle(true);
+setInterval(()=>{if(!document.hidden&&snow.children.length<30)spawnParticle()},650);
+
 // Playlist: archivos de audio autorizados en la carpeta musica.
 const tracks = [
 ["Noche de paz","Villancico tradicional","01.mp3"],
