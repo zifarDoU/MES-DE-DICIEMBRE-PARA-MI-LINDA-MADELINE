@@ -47,7 +47,7 @@ $("puzzle-reset").onclick=()=>{puzzleSelected=-1;puzzleState.board=shuffledPuzzl
 
 let current=null, letterOpen=false;
 function render(){const grid=$("days");grid.replaceChildren();order.forEach((day,i)=>{const b=document.createElement("button");b.className=`tile ${day===24?"gold":colors[i%colors.length]} ${[1,9,17,23].includes(day)?"wide":""} ${[13,5].includes(day)?"tall":""} ${opened.includes(day)?"opened":""} ${available(day)&&isUpdated(day)?"updated":""}`;const status=document.createElement("small");status.textContent=available(day)?(isUpdated(day)?"✦ Nuevo":opened.includes(day)?"♥ Abierto":"✦ Abrir"):"🔒";const n=document.createElement("strong");n.textContent=day;b.append(status,n);b.setAttribute("aria-label",`Día ${day}, ${available(day)?(isUpdated(day)?"contenido nuevo":"disponible"):"bloqueado"}`);b.onclick=()=>showGift(day);grid.append(b)});$("progress").textContent=`${order.filter(available).length} de 24 sorpresas disponibles · Hora de Ecuador${localPreview?" · Vista previa local":""}`}
-function fillGift(day){const ready=available(day),g=gifts[day];const special=ready&&day===1; $("envelope").hidden=!special; $("envelope-hint").hidden=!special||letterOpen; $("letter").hidden=special&&!letterOpen; $("letter-signature").hidden=!special; $("letter").classList.toggle("special-letter",special);$("gift-date").textContent=`${day} DE DICIEMBRE`;$("gift-icon").textContent=ready?"♥":"🔒";$("gift-title").textContent=ready?(g?.title||"Una sorpresa en camino"):"Aún no es el momento";$("gift-text").textContent=ready?(g?.text||"Este regalito todavía se está preparando. Vuelve pronto."):`Podrás abrir esta sorpresa en:\n${countdown(day)}`;const img=$("gift-image"),link=$("gift-link");img.hidden=!(ready&&g?.image);if(!img.hidden){if(img.getAttribute("src")!==g.image)img.src=g.image;}else img.removeAttribute("src");link.hidden=!(ready&&g?.link);if(!link.hidden)link.href=g.link;else link.removeAttribute("href");const puzzleDay=ready&&day===2; $("puzzle").hidden=!puzzleDay||puzzleState.stage>=2; if(puzzleDay){$("letter").hidden=puzzleState.stage<2;$("letter").classList.add("special-letter");if(puzzleState.stage>=2){$("gift-title").textContent="¡Lo lograste!";markRead(day);}} if(ready&&g&&day!==2&&(!special||letterOpen))markRead(day)}
+function fillGift(day){const ready=available(day),g=gifts[day];const special=ready&&day===1; $("envelope").hidden=!special; $("envelope-hint").hidden=!special||letterOpen; $("letter").hidden=special&&!letterOpen; $("letter-signature").hidden=!special; $("letter").classList.toggle("special-letter",special);$("gift-date").textContent=`${day} DE DICIEMBRE`;$("gift-icon").textContent=ready?"♥":"🔒";$("gift-title").textContent=ready?(g?.title||"Una sorpresa en camino"):"Aún no es el momento";$("gift-text").textContent=ready?(g?.text||"Este regalito todavía se está preparando. Vuelve pronto."):`Podrás abrir esta sorpresa en:\n${countdown(day)}`;const img=$("gift-image"),link=$("gift-link");img.hidden=!(ready&&g?.image);if(!img.hidden){if(img.getAttribute("src")!==g.image)img.src=g.image;}else img.removeAttribute("src");link.hidden=!(ready&&g?.link);if(!link.hidden)link.href=g.link;else link.removeAttribute("href");const puzzleDay=ready&&day===2; $("puzzle-memories").hidden=!(puzzleDay&&puzzleState.stage>=2); $("puzzle").hidden=!puzzleDay||puzzleState.stage>=2; if(puzzleDay){$("letter").hidden=puzzleState.stage<2;$("letter").classList.add("special-letter");if(puzzleState.stage>=2){$("gift-title").textContent="¡Lo lograste!";markRead(day);}} if(ready&&g&&day!==2&&(!special||letterOpen))markRead(day)}
 function showGift(day){letterOpen=false; $("envelope").classList.remove("unsealed"); $("envelope").setAttribute("aria-expanded","false"); current=day;fillGift(day);if(day===2&&available(2))drawPuzzle();$("gift").showModal()}
 $("envelope").onclick=()=>{if(current!==1||!available(1)||letterOpen)return;letterOpen=true;$("envelope").classList.add("unsealed");$("envelope").setAttribute("aria-expanded","true");fillGift(1);};
 $("close").onclick=$("done").onclick=()=>$("gift").close();$("gift").addEventListener("close",()=>{const wasGift=current!==null;current=null;if(wasGift)secretAttempt();});
@@ -123,7 +123,16 @@ const tracks = [
 ["Cielito lindo","Los Niños Cantores de Navidad","05.mp3"],
 ["Selfish Pretty Girl","Kevin Kaarl","06.mp3"],
 ["From The Start","Laufey","07.mp3"],
-["Cuando el agua hirviendo","Milo J y Silvana Estrada","08.mp3"]];
+["Cuando el agua hirviendo","Milo J y Silvana Estrada","08.mp3"],
+["Machine Love", "Jamie Paige ft. Kasane Teto", "09.mp3"],
+["Química Mayor", "Mon Laferte", "10.mp3"],
+["Mi Burrito Sabanero", "Juana & Canticuentos", "11.mp3"],
+["Sparks", "Coldplay", "12.mp3"],
+["QNEPT", "Jaze", "13.mp3"],
+["Lunares", "Jaze", "14.mp3"],
+["Lover Girl", "Laufey", "15.mp3"],
+["SEXTO SENTIDO", "008RACCA", "16.mp3"],
+["Campana Sobre Campana", "Mundo Canticuentos", "17.mp3"]];
 const media=$("tracks"); let track=-1, random=true, repeat=false, bag=[], history=[];
 const fmt=t=>Number.isFinite(t)?`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,"0")}`:"0:00";
 function refill(){bag=tracks.map((_,i)=>i).filter(i=>i!==track);for(let i=bag.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[bag[i],bag[k]]=[bag[k],bag[i]]}}
