@@ -1,4 +1,3 @@
-// Edita las sorpresas aquí. Puedes añadir image: "foto.jpg" y link: "https://...".
 const gifts = {
   1: {title:"Nuestro diciembre comienza", text:`Quería empezar este 1 de Diciembre con algo bonito mi amorcito, algo fuera de lo común digamosle de esa manera, quería hacerte acuerdo que eres mi vida entera y siempre lo serás.
 
