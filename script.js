@@ -31,7 +31,7 @@ function render(){const grid=$("days");grid.replaceChildren();order.forEach((day
 function fillGift(day){const ready=available(day),g=gifts[day];const special=ready&&day===1; $("envelope").hidden=!special; $("envelope-hint").hidden=!special||letterOpen; $("letter").hidden=special&&!letterOpen; $("letter-signature").hidden=!special; $("letter").classList.toggle("special-letter",special);$("gift-date").textContent=`${day} DE DICIEMBRE`;$("gift-icon").textContent=ready?"♥":"🔒";$("gift-title").textContent=ready?(g?.title||"Una sorpresa en camino"):"Aún no es el momento";$("gift-text").textContent=ready?(g?.text||"Este regalito todavía se está preparando. Vuelve pronto."):`Podrás abrir esta sorpresa en:\n${countdown(day)}`;const img=$("gift-image"),link=$("gift-link");img.hidden=!(ready&&g?.image);if(!img.hidden){if(img.getAttribute("src")!==g.image)img.src=g.image;}else img.removeAttribute("src");link.hidden=!(ready&&g?.link);if(!link.hidden)link.href=g.link;else link.removeAttribute("href");if(ready&&g&&(!special||letterOpen))markRead(day)}
 function showGift(day){letterOpen=false; $("envelope").classList.remove("unsealed"); $("envelope").setAttribute("aria-expanded","false"); current=day;fillGift(day);$("gift").showModal()}
 $("envelope").onclick=()=>{if(current!==1||!available(1)||letterOpen)return;letterOpen=true;$("envelope").classList.add("unsealed");$("envelope").setAttribute("aria-expanded","true");fillGift(1);};
-$("close").onclick=$("done").onclick=()=>$("gift").close();$("gift").addEventListener("close",()=>current=null);
+$("close").onclick=$("done").onclick=()=>$("gift").close();$("gift").addEventListener("close",()=>{const wasGift=current!==null;current=null;if(wasGift)secretAttempt();});
 const ambient=$("ambient"), waveAudio=$("wave-audio");
 ambient.volume=.55; waveAudio.volume=.55;
 let entering=false, portalPlaying=false;
@@ -120,3 +120,24 @@ $("shuffle").onclick=()=>{random=!random;refill();$("shuffle").setAttribute('ari
 media.volume=.35;$("volume").value=35;$("volume").oninput=()=>{media.volume=Number($("volume").value)/100};$("seek").oninput=()=>{if(Number.isFinite(media.duration))media.currentTime=media.duration*Number($("seek").value)/1000};
 function updateTime(){$("elapsed").textContent=fmt(media.currentTime);$("duration").textContent=fmt(media.duration);$("seek").value=Number.isFinite(media.duration)&&media.duration>0?Math.round(media.currentTime/media.duration*1000):0}
 ['timeupdate','loadedmetadata','durationchange','emptied'].forEach(e=>media.addEventListener(e,updateTime));['play','pause'].forEach(e=>media.addEventListener(e,paint));media.addEventListener('ended',()=>{if(portalPlaying)return;if(repeat){media.currentTime=0;start()}else advance()});media.addEventListener('error',()=>{$("audio-status").textContent="Archivo de audio no disponible.";paint()});paint();render();
+
+// V2.3: encuentros y progreso de habitaciones. Vista previa local no persiste.
+const treeSecretId="forgotten-tree";
+let secretAttempts=0, treeActive=false, treeStep=0, resumePlaylist=false;
+const treeAudio=$("tree-audio");treeAudio.volume=.4;
+const treeGiftContent="Aun no hay nada aqui, vuelve mas tarde";
+function treeFound(){return progressState.secrets[treeSecretId]===true;}
+function renderEggs(){const box=$("secret-eggs");box.replaceChildren();box.hidden=!treeFound();if(treeFound()){const b=document.createElement("button");b.type="button";b.setAttribute("aria-label","Volver al árbol olvidado");b.title="Volver al árbol olvidado";b.textContent="🥚";const check=document.createElement("span");check.className="egg-check";check.textContent="✓";b.append(check);b.onclick=enterTree;box.append(b);}}
+function secretChance(n){return n<=2?0:n<=5?.05:n<=8?.10:n<=12?.15:.20;}
+function secretAttempt(){if(treeActive||treeFound()||$("calendar").hidden)return;secretAttempts++;if(Math.random()<secretChance(secretAttempts)){secretAttempts=0;enterTree();}}
+function enterTree(){if(treeActive||$("calendar").hidden)return;treeActive=true;treeStep=0;resumePlaylist=!media.paused;media.pause();$("player").hidden=true;$("music").setAttribute("aria-expanded","false");$("music").hidden=true;$("tree-room").hidden=false;document.body.classList.add("tree-active");$("calendar").inert=true;$("tree-hint").hidden=false;$("tree-dialog").hidden=true;$("tree-choice").hidden=true;$("tree-next").hidden=false;$("tree-touch").disabled=false;treeAudio.currentTime=0;treeAudio.play().catch(()=>{});$("tree-touch").focus({preventScroll:true});}
+function leaveTree(){if(!treeActive)return;treeActive=false;treeAudio.pause();if($("tree-gift").open)$("tree-gift").close();$("tree-room").hidden=true;document.body.classList.remove("tree-active");$("calendar").inert=false;$("music").hidden=false;renderEggs();if(resumePlaylist)start();}
+$("tree-touch").onclick=()=>{if(!treeActive||treeStep!==0)return;treeStep=1;$("tree-hint").hidden=true;$("tree-dialog").hidden=false;$("tree-line").textContent="* Bien, hay un hombre ahí.";$("tree-next").focus();if(treeAudio.paused)treeAudio.play().catch(()=>{});};
+$("tree-next").onclick=()=>{if(treeStep!==1)return;treeStep=2;$("tree-line").textContent="* Te está ofreciendo un regalo, ¿aceptas?";$("tree-next").hidden=true;$("tree-choice").hidden=false;$("tree-yes").focus();};
+$("tree-yes").onclick=()=>{if(treeStep!==2)return;treeStep=3;progressState.secrets[treeSecretId]=true;if(!localPreview)saveProgress();renderEggs();$("tree-gift-text").textContent=treeGiftContent;$("tree-gift").showModal();};
+$("tree-no").onclick=leaveTree;$("tree-exit").onclick=leaveTree;$("tree-return").onclick=leaveTree;$("tree-gift").addEventListener("close",leaveTree);
+renderEggs();
+// Acceso de prueba determinista, únicamente desde archivo local o localhost.
+if(localPreview&&new URLSearchParams(location.search).get("secret")==="tree"){
+ const observer=new MutationObserver(()=>{if(!$("calendar").hidden){observer.disconnect();setTimeout(enterTree,650);}});observer.observe($("calendar"),{attributes:true,attributeFilter:["hidden"]});
+}
