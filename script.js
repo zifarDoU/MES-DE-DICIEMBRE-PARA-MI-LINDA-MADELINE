@@ -24,9 +24,17 @@ $("close").onclick=$("done").onclick=()=>$("gift").close();$("gift").addEventLis
 const ambient=$("ambient"), waveAudio=$("wave-audio");
 ambient.volume=.55; waveAudio.volume=.55;
 let entering=false, portalPlaying=false;
-function startAmbient(){if(!entering && !$('welcome').hidden)ambient.play().catch(()=>{});}
+const ambientEnable=$("ambient-enable"), ambientStatus=$("ambient-status");
+async function startAmbient(){
+ if(entering || $("welcome").hidden) return;
+ try { await ambient.play(); ambientEnable.hidden=true; ambientStatus.hidden=true; }
+ catch(e){ if(entering)return; ambientEnable.hidden=false; ambientStatus.hidden=e.name==="NotAllowedError"; ambientStatus.textContent="No se pudo cargar el ambiente. Comprueba el MP3."; }
+}
+ambientEnable.addEventListener("click", startAmbient);
+ambient.addEventListener("playing",()=>{ambientEnable.hidden=true;ambientStatus.hidden=true;});
+ambient.addEventListener("error",()=>{if(!entering){ambientEnable.hidden=false;ambientStatus.hidden=false;ambientStatus.textContent="No se pudo cargar el ambiente. Comprueba el MP3.";}});
 startAmbient();
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#enter'))startAmbient();});
+document.addEventListener("click",e=>{if(!e.target.closest("#enter, #ambient-enable"))startAmbient();});
 $("enter").onclick=()=>{
  const button=$("enter"), transition=$("portal-transition");
  if(entering)return; entering=true; button.disabled=true;
