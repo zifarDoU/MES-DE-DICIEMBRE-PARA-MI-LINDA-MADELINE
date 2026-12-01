@@ -52,3 +52,6 @@ body.portal-home{background:#000!important}body.portal-home:before{background-im
 #envelope.unsealed .env-flap { z-index:0; transform:rotateX(180deg); }
 #envelope.unsealed .env-paper { z-index:6; transform:translateY(-148px); }
 #envelope.unsealed .env-seal { pointer-events:none; }
+
+/* Regalo actualizado, pendiente de volver a abrir. */
+.tile.updated{outline:3px solid #f5d38b;outline-offset:-4px;box-shadow:0 0 16px #f5d38b66}.tile.updated small{background:#f5d38b;color:#652333;font-weight:800;padding:4px 8px;border-radius:20px;animation:new-glow 1.8s ease-in-out infinite alternate}@keyframes new-glow{to{box-shadow:0 0 12px #fff1bf}}@media(prefers-reduced-motion:reduce){.tile.updated small{animation:none}}
