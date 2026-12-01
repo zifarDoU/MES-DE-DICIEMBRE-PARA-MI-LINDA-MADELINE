@@ -21,17 +21,34 @@ function fillGift(day){const ready=available(day),g=gifts[day];const special=rea
 function showGift(day){letterOpen=false; $("envelope").classList.remove("unsealed"); $("envelope").setAttribute("aria-expanded","false"); current=day;fillGift(day);$("gift").showModal()}
 $("envelope").onclick=()=>{if(current!==1||!available(1)||letterOpen)return;letterOpen=true;$("envelope").classList.add("unsealed");$("envelope").setAttribute("aria-expanded","true");fillGift(1);};
 $("close").onclick=$("done").onclick=()=>$("gift").close();$("gift").addEventListener("close",()=>current=null);
+const ambient=$("ambient"), waveAudio=$("wave-audio");
+ambient.volume=.28; waveAudio.volume=.55;
+let entering=false;
+function startAmbient(){if(!entering && !$('welcome').hidden)ambient.play().catch(()=>{});}
+startAmbient();
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#enter'))startAmbient();});
 $("enter").onclick=()=>{
  const button=$("enter"), transition=$("portal-transition");
- if(button.disabled)return; button.disabled=true;
+ if(entering)return; entering=true; button.disabled=true;
+ ambient.pause(); ambient.currentTime=0;
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  button.classList.add('open');
- const reveal=()=>{$("welcome").hidden=true;$("calendar").hidden=false;render();window.scrollTo(0,0)};
- if(reduced){reveal();return;}
  document.body.classList.add('entering-portal');
  transition.hidden=false;
- setTimeout(()=>{reveal();transition.classList.add('portal-exit');},2100);
- setTimeout(()=>{transition.hidden=true;document.body.classList.remove('entering-portal');},2800);
+ // El efecto original dura 2.5 s. El reloj de audio dirige las ondas cuando está disponible.
+ const duration=2.5, started=performance.now();
+ let audioStarted=false, revealed=false;
+ waveAudio.currentTime=0;
+ waveAudio.play().then(()=>{audioStarted=true;}).catch(()=>{});
+ const frames=[...transition.querySelectorAll('span')];
+ function tick(now){
+  const elapsed=(now-started)/1000;
+  const t=audioStarted&&!waveAudio.ended ? waveAudio.currentTime : elapsed;
+  frames.forEach((frame,i)=>{const x=(t-i*.20)/1.3;const active=x>=0&&x<=1&&!reduced;frame.style.opacity=active?String(.65*Math.sin(Math.PI*x)): '0';frame.style.transform=`translate(-50%,-50%) scale(${.05+11*Math.pow(Math.max(0,Math.min(1,x)),2)})`;});
+  if(!revealed&&(waveAudio.ended||t>=duration||elapsed>=duration+1.5)){
+   revealed=true;waveAudio.pause();$("welcome").hidden=true;$("calendar").hidden=false;$("music").hidden=false;document.body.classList.remove('portal-home');render();window.scrollTo(0,0);transition.classList.add('portal-exit');setTimeout(()=>{transition.hidden=true;document.body.classList.remove('entering-portal');},reduced?0:550);return;
+  }requestAnimationFrame(tick);
+ }requestAnimationFrame(tick);
 };
 let last=order.filter(available).length;setInterval(()=>{const count=order.filter(available).length;if(count!==last){last=count;render()}if(current!==null)fillGift(current)},1000);
 for(let i=0;i<24;i++){const f=document.createElement("span");f.className="flake";f.textContent=i%6===0?"✧":"•";f.style.left=Math.random()*100+"%";f.style.animationDuration=7+Math.random()*12+"s";f.style.animationDelay=-Math.random()*15+"s";$("snow").append(f)}
