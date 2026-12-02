@@ -83,3 +83,22 @@ body.portal-home{background:#000!important}body.portal-home:before{background-im
 
 /* V3.2.1: habitación independiente en la capa modal superior */
 #minion-room{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;padding:clamp(18px,5vw,48px);box-sizing:border-box;background:radial-gradient(ellipse at 50% 35%,#fff9dc,#ffe9a5);color:#514023;overflow:auto;text-align:center;z-index:100;box-shadow:none}#minion-room[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:12px;animation:letter-appear .35s ease both}#minion-room::backdrop{background:#ffe9a5}#minion-room h2{margin:0}#minion-room p{margin:4px 0}#minion-room img{width:min(220px,55vw,32dvh);object-fit:contain;margin:12px auto}body.minion-active{overflow:hidden}body.minion-active #snow,body.minion-active #ach-toast{visibility:hidden}
+
+.star-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.star-actions button,#minion-return{background:#a43b62;color:#fff;border:0;border-radius:22px;padding:10px 15px;margin:6px 3px;cursor:pointer}
+#star-status[hidden]{display:none}
+
+#minion-room[open]{gap:16px}
+#minion-intro,#minion-reward{width:min(92vw,760px);margin:0 auto}
+#minion-room .eyebrow{color:#8d6230;letter-spacing:.18em}
+#minion-room-text,#minion-status,#minion-counter,#minion-letter-text{max-width:620px;margin:0 auto;line-height:1.65}
+#minion-lab{position:relative;width:min(92vw,760px);height:min(56vw,420px);max-height:420px;margin:10px auto 6px;border-radius:24px;overflow:hidden;background:linear-gradient(180deg,#b8ecff 0 24%,#e8fff0 24% 100%);box-shadow:inset 0 0 0 4px #e4bb78,0 16px 35px #00000018}
+#minion-lab::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 0 74%,#d4c4ff 74% 100%)}
+#minion-lab::after{content:"";position:absolute;left:12%;right:12%;bottom:12%;height:18%;border-radius:18px;background:linear-gradient(180deg,#c58a4f,#8d5e2b);box-shadow:0 8px 0 #73481f}
+.minion-lab-minion{position:absolute;right:7%;bottom:17%;width:min(26vw,145px);max-width:145px;z-index:2;filter:drop-shadow(0 10px 12px #0003)}
+.banana{position:absolute;z-index:3;font-size:clamp(26px,3.6vw,40px);background:transparent;border:0;cursor:pointer;filter:drop-shadow(0 4px 8px #0002);animation:banana-bob 1.6s ease-in-out infinite alternate}
+.banana[hidden]{display:none}
+.banana-a{left:16%;top:20%}.banana-b{left:43%;top:17%;animation-delay:.2s}.banana-c{left:64%;top:33%;animation-delay:.4s}.banana-d{left:26%;top:58%;animation-delay:.1s}.banana-e{left:73%;top:61%;animation-delay:.5s}
+@keyframes banana-bob{to{transform:translateY(-7px) rotate(5deg)}}
+.minion-memory-photos{margin-top:18px}
+@media(max-width:560px){#minion-lab{height:340px}.minion-lab-minion{width:110px;right:4%}.banana{font-size:30px}}
