@@ -171,7 +171,7 @@ $("tree-yes").onclick=()=>{if(treeStep===2&&treeTypingTimer===null)showTreeGift(
 $("tree-no").onclick=leaveTree;$("tree-exit").onclick=leaveTree;$("tree-return").onclick=leaveTree;$("tree-gift").addEventListener("close",leaveTree);
 // V2.7: pistas y cajita musical. El árbol conserva su audio hasta dar cuerda.
 let hintIndex=0;
-const hints=["A veces, regresar al mismo lugar puede llevarte a uno completamente diferente...","No todas las sorpresas tienen un número. Intenta entrar y salir de los regalos.","Incluso los regalos bloqueados pueden conducirte a un lugar inesperado."];
+const hints=["A veces, regresar al mismo lugar puede llevarte a uno completamente diferente...","No todas las sorpresas tienen un número. Puedes intentar entrar y salir de los regalos.","Incluso los regalos bloqueados pueden conducirte a un lugar inesperado."];
 function updateHints(){const visible=!$("calendar").hidden&&!treeActive;$("hints-toggle").hidden=!visible;if(!visible)closeHints();$("hint-text").textContent=treeFound()?"Has encontrado un secreto. Quizá haya otros esperando en los próximos días...":hints[hintIndex];$("hint-next").hidden=treeFound()||hintIndex>=hints.length-1;}
 function closeHints(){$("hints-panel").hidden=true;$("hints-toggle").setAttribute("aria-expanded","false");}
 $("hints-toggle").onclick=()=>{if(!$("hints-panel").hidden){closeHints();return;}hintIndex=0;updateHints();$("hints-panel").hidden=false;$("hints-toggle").setAttribute("aria-expanded","true");};
