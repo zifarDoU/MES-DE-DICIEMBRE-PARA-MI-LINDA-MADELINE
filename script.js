@@ -153,7 +153,7 @@ function updateTime(){$("elapsed").textContent=fmt(media.currentTime);$("duratio
 const treeSecretId="forgotten-tree";
 let secretAttempts=0, treeActive=false, treeStep=0, resumePlaylist=false;
 const treeAudio=$("tree-audio");treeAudio.volume=.4;
-const treeGiftContent="Un pequeño recuerdo guardado entre notas y estrellas. Este es un mensaje provisional.";
+const treeGiftContent='Excelente, realmente excelente.\nEncontraste uno de algunos secretos del calendario, no mentía cuando decía que quería que este calendario fuera más mío, más tuyo, algo que yo puedo hacer con todo el amor y cariño.\nTe dejo estas imágenes pixel art de nosotros, pronto encontrarás más secretitos así que estate bien atenta amor.\nTe amito mi Madeline, te mereces todo lo lindo de este mundo. <3@';
 const boxAudio=$("box-audio");boxAudio.volume=.35;let boxTimer=null,boxWound=false;
 function treeFound(){return progressState.secrets[treeSecretId]===true;}
 function renderEggs(){updateHints();const box=$("secret-eggs");box.replaceChildren();box.hidden=!treeFound();if(treeFound()){const b=document.createElement("button");b.type="button";b.setAttribute("aria-label","Volver al árbol olvidado");b.title="Volver al árbol olvidado";b.textContent="🥚";const check=document.createElement("span");check.className="egg-check";check.textContent="✓";b.append(check);b.onclick=()=>enterTree();box.append(b);}}
