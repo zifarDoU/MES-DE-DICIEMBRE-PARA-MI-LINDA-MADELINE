@@ -204,7 +204,7 @@ const achievementDefs=[
  {id:"half",name:"Mitad de nuestro diciembre",desc:"Completar doce regalos",rank:"Especial",icon:"❄",reward:"Copo dorado",test:()=>completedDays()>=12},
  {id:"box",egg:false,name:"La melodía olvidada",desc:"Dar cuerda a la cajita musical",rank:"Secreto",icon:"♪",reward:"Esfera musical",secret:true,test:()=>progressState.musicboxOpened===true},
  {id:"all",name:"Una Navidad inolvidable",desc:"Completar los 24 regalos",rank:"Legendario",icon:"★",reward:"Regalos bajo el árbol",test:()=>completedDays()>=24},
- {id:"shin",egg:true,name:"La puerta traviesa",desc:"Superar el desafío secreto de Shin-chan",rank:"Secreto",icon:"🥚",reward:"Huevito rojo y amarillo",secret:true,test:()=>shinFound()},
+ {id:"shin",egg:true,name:"Shin...Chan?",desc:"Superar el desafío secreto de Shin-chan",rank:"Secreto",icon:"🥚",reward:"Huevito rojo y amarillo",secret:true,test:()=>shinFound()},
  {id:"complete",name:"Un diciembre lleno de magia",desc:"Conseguir todos los demás logros",rank:"Legendario",icon:"♡",reward:"Luces finales",secret:true,test:()=>achievementDefs.filter(a=>a.id!=="complete").every(a=>earned.has(a.id))}
 ];
 function readDay(day){return Number(progressState.readVersions[day]||0)>0;}
@@ -232,14 +232,38 @@ achReady=true;checkAchievements(false);achVisibility();
 
 // V3.1: puerta alternativa, quiz y recompensa.
 function shinFound(){return progressState.secrets["shin-door"]===true;}
-function shinChance(n){return progressState.shinFailed===true?.40:Math.min(.09,(1+Math.floor((Math.max(1,n)-1)/4))/100);}
+function shinChance(n){return progressState.shinFailed===true?.50:Math.min(.09,(1+Math.floor((Math.max(1,n)-1)/4))/100);}
 function chooseShin(){if(localPreview)return new URLSearchParams(location.search).get("secret")==="shin";if(shinFound())return false;const n=(Number(progressState.shinAttempts)||0)+1;progressState.shinAttempts=n;saveProgress();return Math.random()<shinChance(n);}
-const shinQuestions=[{q:"¿Cómo se llama el perrito de Shin-chan?",a:["Nevado","Max","Pochi"],correct:0},{q:"¿Cómo se llama la hermana pequeña de Shin-chan?",a:["Nené","Himawari","Misae"],correct:1},{q:"¿Cómo se llama su superhéroe favorito?",a:["Superman","Ultraman","Ultrahéroe"],correct:2}];
-let shinStep=0,shinScore=0,shinLocked=false;
+const shinQuestions=[
+{q:"¿Cómo se llama el perrito de Shin-chan?",a:["Nevado","Max","Pochi"],correct:0},
+{q:"¿Cómo se llama la hermana pequeña de Shin-chan?",a:["Nené","Himawari","Misae"],correct:1},
+{q:"¿Cómo se llama su mamá?",a:["Misae","Nanako","Matsuzaka"],correct:0},
+{q:"¿Cómo se llama su papá?",a:["Masao","Hiroshi","Bo"],correct:1},
+{q:"¿Cuál es el color de la ropa clásica de Shin-chan?",a:["Rojo y amarillo","Azul y blanco","Verde y negro"],correct:0},
+{q:"¿Shin-chan vive en...?",a:["Tokio","Kasukabe","Osaka"],correct:1},
+{q:"¿Cuál de estos es uno de sus amigos?",a:["Nené","Luna","Sora"],correct:0},
+{q:"¿Cómo se llama el grupo de amigas de Misae?",a:["Las Estrellas","Las madres del kinder","Las flores rosas"],correct:1},
+{q:"¿Qué le gusta hacer mucho a Shin-chan?",a:["Bailar y molestar","Dormir todo el día","Cocinar"],correct:0},
+{q:"¿Cuál de estos personajes es amigo de Shin-chan?",a:["Kazama","Gokú","Nobita"],correct:0},
+{q:"¿Cómo se llama una de sus profesoras?",a:["Matsuzaka","Bulma","Hinata"],correct:0},
+{q:"¿Qué mascota tiene la familia Nohara?",a:["Un gato","Un perrito","Un pez"],correct:1},
+{q:"¿Cómo se llama uno de los compañeros tímidos de Shin-chan?",a:["Masao","Harry","Kento"],correct:0},
+{q:"¿Qué comida suele gustarle mucho a Shin-chan?",a:["Pimientos","Chocobi","Sopa picante"],correct:1},
+{q:"¿Cómo se llama la chica que le gusta a Shin-chan?",a:["Nanako","Misae","Ai"],correct:0},
+{q:"¿Qué forma tiene el humor de Shin-chan?",a:["Muy serio","Travieso y raro","Solo silencioso"],correct:1},
+{q:"¿Quién es muy ordenado entre sus amigos?",a:["Kazama","Bo","Shin-chan"],correct:0},
+{q:"¿Quién suele hablar muy poquito?",a:["Masao","Bo","Nené"],correct:1},
+{q:"¿Qué animal aparece mucho ligado a Shin-chan en recuerdos de la serie?",a:["Perrito","Conejo","Tigre"],correct:0},
+{q:"¿Cuántas preguntas necesitas acertar aquí para ganar?",a:["1","2","3"],correct:2}
+];
+let shinStep=0,shinScore=0,shinLocked=false,shinSet=[];
+function shuffleList(a){const b=[...a];for(let i=b.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[b[i],b[k]]=[b[k],b[i]];}return b;}
 function enterShin(fromPortal){if(shinActive||treeActive)return;shinActive=true;shinResume=fromPortal||!media.paused;media.pause();$("calendar").inert=true;$("music").hidden=true;$("player").hidden=true;$("shin-room").hidden=false;document.body.classList.add("shin-active");updateHints();achVisibility();$("shin-audio").volume=.35;$("shin-audio").play().catch(()=>{$("shin-sound").hidden=false;});$("shin-present").focus({preventScroll:true});}
 function leaveShin(){if(!shinActive)return;clearTimeout(shinTimer);shinActive=false;$("shin-audio").pause();if($("shin-quiz").open)$("shin-quiz").close();$("shin-room").hidden=true;document.body.classList.remove("shin-active");$("calendar").inert=false;$("music").hidden=false;renderEggs();achVisibility();if(shinResume)start();}
-function shinQuestion(){const q=shinQuestions[shinStep];$("shin-title").textContent=`Pregunta ${shinStep+1} de 3`;$("shin-question").textContent=q.q;$("shin-options").replaceChildren();q.a.forEach((a,i)=>{const b=document.createElement("button");b.textContent=a;b.onclick=()=>{if(shinLocked)return;shinScore+=Number(i===q.correct);shinStep++;if(shinStep<3)shinQuestion();else finishShin();};$("shin-options").append(b);});}
-function shinLetter(){shinLocked=true;$("shin-title").textContent="La puerta traviesa";$("shin-question").textContent="";$("shin-options").replaceChildren();$("shin-result").textContent="¡Has encontrado una sorpresa! Aquí irá tu carta especial de Shin-chan.";$("shin-done").hidden=false;}
-function finishShin(){shinLocked=true;$("shin-options").replaceChildren();$("shin-question").textContent=`Resultado: ${shinScore}/3`;if(shinScore>=2){progressState.secrets["shin-door"]=true;progressState.shinFailed=false;if(!localPreview)saveProgress();else checkAchievements();renderEggs();shinLetter();$("shin-question").textContent=`¡Lo conseguiste! ${shinScore}/3`;if(shinScore===3)$("shin-question").textContent="¡Perfecto! 3/3";}else{progressState.shinFailed=true;if(!localPreview)saveProgress();$("shin-title").textContent="¡Te equivocaste!";$("shin-result").textContent="Necesitas acertar mínimo 2 preguntas. Encuentra de nuevo el sitio... Nos vemos amor.";shinTimer=setTimeout(leaveShin,2500);}}
-$("shin-present").onclick=()=>{shinStep=0;shinScore=0;shinLocked=false;$("shin-result").textContent="";$("shin-done").hidden=true;if(shinFound())shinLetter();else shinQuestion();$("shin-quiz").showModal();};
+function shinQuestion(){const q=shinSet[shinStep];$("shin-title").textContent=`Pregunta ${shinStep+1} de 4`;$("shin-question").textContent=q.q;$("shin-options").replaceChildren();$("shin-result").textContent="";q.a.forEach((a,i)=>{const b=document.createElement("button");b.textContent=a;b.onclick=()=>{if(shinLocked)return;shinScore+=Number(i===q.correct);shinStep++;if(shinStep<4)shinQuestion();else finishShin();};$("shin-options").append(b);});}
+function shinLetter(){shinLocked=true;$("shin-title").textContent="Shin...Chan?";$("shin-question").textContent="";$("shin-options").replaceChildren();$("shin-result").textContent="¡Conseguiste este huevito!";$("shin-reward").hidden=false;$("shin-done").hidden=false;}
+function finishShin(){shinLocked=true;$("shin-options").replaceChildren();if(shinScore>=3){progressState.secrets["shin-door"]=true;progressState.shinFailed=false;if(!localPreview)saveProgress();else checkAchievements();renderEggs();shinLetter();$("shin-question").textContent=shinScore===4?"¡Perfecto! 4/4":"¡Lo conseguiste! 3/4";}else{progressState.shinFailed=true;if(!localPreview)saveProgress();let left=3;$("shin-reward").hidden=true;$("shin-done").hidden=true;$("shin-title").textContent="Ups, por poquito";$("shin-question").textContent=`Resultado: ${shinScore}/4`;const tick=()=>{$("shin-result").textContent=`Necesitas acertar mínimo 3 preguntas. Encuentra de nuevo el sitio... Nos vemos amor.
+
+Regresando al calendario en ${left} segundo${left===1?"":"s"}...`;if(left<=0){leaveShin();return;}left--;shinTimer=setTimeout(tick,1000);};tick();}}
+$("shin-present").onclick=()=>{shinStep=0;shinScore=0;shinLocked=false;shinSet=shuffleList(shinQuestions).slice(0,4);$("shin-result").textContent="";$("shin-done").hidden=true;$("shin-reward").hidden=true;if(shinFound())shinLetter();else shinQuestion();$("shin-quiz").showModal();};
 $("shin-exit").onclick=leaveShin;$("shin-done").onclick=leaveShin;$("shin-quiz").addEventListener("cancel",e=>{e.preventDefault();if(!shinLocked)leaveShin();});$("shin-sound").onclick=()=>$("shin-audio").play().then(()=>{$("shin-sound").hidden=true;}).catch(()=>{});
