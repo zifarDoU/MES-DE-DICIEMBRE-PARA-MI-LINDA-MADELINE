@@ -26,6 +26,13 @@ Me gustó pasar aunque sea un ratito contigo mientras íbamos en el carrito amor
 A ver amorcito quería decirte que NUNCA pero NUNCA dudaré en que quiero todo contigo o sea amor, hemos pasado muchísimas cosas y seguimos reforzando nuestro vínculo de un modo en el que yo estoy muy WOW amor, o sea es que eres increíble, eres muy fuerte amorcito, te mereces todo lo bueno y bonito de este mundo por cómo eres y por absolutamente todo amor, siempre lo repito pero es que ERES LA PERSONITA MÁS PERFECTA DE ESTE MUNDOOOO.
 
 GRACIAS POR EXISTIR AMORCITOOOOO, ERES MI COPITO DE NIEVEEEE, TE ADORO DEMASIADO AMOOOR.`},
+  4: {version:1,title:"Memoria de nosotros",letterTitle:"Lo recordaste todo amor",text:`FELIZ 4 DE DICIEMBRE MI AMORCITOOO.
+
+Esta cartita está provisional por ahora, pero ya te dejé lista toda la estructura del regalito del día 4 para llenarla de nuestras imágenes, tus mensajitos y más detallitos lindos.
+
+Cada parejita encontrada tiene un pequeño mensajito flotante, y cuando completes el juego se desbloqueará esta sorpresa especial.
+
+Te amito muchísimo mi vida, pronto llenaré este espacio con más cositas bonitas para ti. <3`, image:"recuerdos/dia4-carta-provisional.webp"},
   24: {title:"Feliz Nochebuena", text:"Si llegas a ver esto Made o alguien que sepa que no sapee el codigo q los estoy vigilando... Y actualizando KNDJKJSDAJKADSSADKJ"}
 };
 const YEAR=2026, ZONE="America/Guayaquil";
@@ -46,7 +53,7 @@ function giftVersion(day){return gifts[day]?.version??1;}
 function isUpdated(day){return !!gifts[day]&&(progressState.readVersions[day]??0)>0&&progressState.readVersions[day]<giftVersion(day);}
 function markRead(day){if(!available(day)||!gifts[day])return;if(progressState.readVersions[day]===giftVersion(day))return;progressState.readVersions[day]=giftVersion(day);if(!opened.includes(day))opened.push(day);if(!localPreview)saveProgress();else if(typeof achReady!=="undefined"&&achReady)checkAchievements();render();}
 function unlockAt(day){return new Date(`${YEAR}-12-${String(day).padStart(2,"0")}T00:00:00-05:00`).getTime()}
-const localPreview=(location.protocol==="file:"||["localhost","127.0.0.1","[::1]"].includes(location.hostname))&&["1","2","3"].includes(new URLSearchParams(location.search).get("preview"));
+const localPreview=(location.protocol==="file:"||["localhost","127.0.0.1","[::1]"].includes(location.hostname))&&["1","2","3","4"].includes(new URLSearchParams(location.search).get("preview"));
 if(!localPreview)saveProgress();
 function available(day){return (localPreview&&day<=Number(new URLSearchParams(location.search).get("preview")))||Date.now()>=unlockAt(day)}
 function countdown(day){let s=Math.max(0,Math.ceil((unlockAt(day)-Date.now())/1000));return `${Math.floor(s/86400)} días, ${Math.floor(s%86400/3600)} h, ${Math.floor(s%3600/60)} min y ${s%60} s`}
@@ -60,11 +67,68 @@ function drawPuzzle(){const grid=$("puzzle-grid"), stage=puzzleState.stage;$("pu
 $("puzzle-next").onclick=()=>{if(!solvedPuzzle(puzzleState.board))return;puzzleState.stage++;puzzleSelected=-1;if(puzzleState.stage<2)puzzleState.board=shuffledPuzzle();persistPuzzle();drawPuzzle();if(puzzleState.stage===2)$("gift-title").scrollIntoView({block:"start",behavior:"smooth"});};
 $("puzzle-reset").onclick=()=>{puzzleSelected=-1;puzzleState.board=shuffledPuzzle();persistPuzzle();drawPuzzle();};
 
+const memoryCards=[
+ {key:"a",src:"recuerdos/dia4-1.webp",message:"Mi coincidencia favorita siempre serás tú."},
+ {key:"b",src:"recuerdos/dia4-2.webp",message:"Qué bonito se siente encontrarte otra vez."},
+ {key:"c",src:"recuerdos/dia4-3.webp",message:"En cualquier universo te volvería a elegir."},
+ {key:"d",src:"recuerdos/dia4-4.webp",message:"Mi copito de nieve hermoso."},
+ {key:"e",src:"recuerdos/dia4-5.webp",message:"Qué dulce coincidir contigo."},
+ {key:"f",src:"recuerdos/dia4-6.webp",message:"Tus ojitos siempre me encuentran."},
+ {key:"g",src:"recuerdos/dia4-7.webp",message:"Eres mi lugar favorito."},
+ {key:"h",src:"recuerdos/dia4-8.webp",message:"A+M por siempre, amor."}
+];
+let memoryState={order:[],flipped:[],matched:[],locked:false,moves:0,solved:false};
+let memoryViewGame=false;
+if(!localPreview){const old=progressState.memory4;if(old&&Array.isArray(old.order)&&old.order.length===16&&Array.isArray(old.matched)&&typeof old.moves==="number")memoryState={order:[...old.order],flipped:[],matched:[...old.matched],locked:false,moves:old.moves,solved:!!old.solved};}
+function shuffledMemory(){const deck=[];memoryCards.forEach(card=>{deck.push(card.key,card.key)});for(let i=deck.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[deck[i],deck[k]]=[deck[k],deck[i]]}return deck}
+function persistMemory(){if(!localPreview){progressState.memory4={order:[...memoryState.order],matched:[...memoryState.matched],moves:memoryState.moves,solved:memoryState.solved};saveProgress();}}
+function initMemory(force=false){if(force||!memoryState.order.length)memoryState={order:shuffledMemory(),flipped:[],matched:[],locked:false,moves:0,solved:false};else memoryState={...memoryState,flipped:[],locked:false};persistMemory();}
+function memoryWon(){return memoryState.solved||memoryState.matched.length===memoryCards.length}
+function showMemoryFloat(text){const msg=$("memory-float"); msg.textContent=text; msg.classList.remove("show"); void msg.offsetWidth; msg.classList.add("show"); clearTimeout(showMemoryFloat._t); showMemoryFloat._t=setTimeout(()=>msg.classList.remove("show"),2600);}
+function drawMemory(){const grid=$("memory-grid"); if(!memoryState.order.length)initMemory(); grid.replaceChildren(); memoryState.order.forEach((key,index)=>{const open=memoryState.flipped.includes(index)||memoryState.matched.includes(key);const btn=document.createElement("button");btn.type="button";btn.className="memory-card"+(open?" open":"");btn.setAttribute("aria-label","Tarjeta de memoria");btn.onclick=()=>flipMemory(index);const inner=document.createElement("span");inner.className="memory-card-inner";const front=document.createElement("span");front.className="memory-card-face memory-card-front";front.textContent="♥";const back=document.createElement("span");back.className="memory-card-face memory-card-back";const img=document.createElement("img");img.src=memoryCards.find(c=>c.key===key).src;img.alt="Recuerdo provisional";img.loading="lazy";back.append(img);inner.append(front,back);btn.append(inner);grid.append(btn);});$("memory-found").textContent=memoryState.matched.length;$("memory-total").textContent=memoryCards.length;$("memory-moves").textContent=memoryState.moves;$("memory-status").textContent=memoryWon()?"¡Juego completado amor!":"Encuentra las 8 parejas para desbloquear la carta.";$("memory-continue").hidden=!memoryWon();}
+function completeMemory(){memoryState.solved=true;persistMemory();drawMemory();$("memory-status").textContent="¡Lo lograste amor! Ya puedes abrir la cartita.";}
+function flipMemory(index){if(memoryState.locked||memoryState.flipped.includes(index))return;const key=memoryState.order[index];if(memoryState.matched.includes(key))return;memoryState.flipped.push(index);drawMemory();if(memoryState.flipped.length<2)return;memoryState.moves++;const [a,b]=memoryState.flipped;const ka=memoryState.order[a], kb=memoryState.order[b];if(ka===kb){memoryState.matched.push(ka);memoryState.flipped=[];const card=memoryCards.find(c=>c.key===ka);showMemoryFloat(card.message);persistMemory();drawMemory();if(memoryState.matched.length===memoryCards.length)completeMemory();}else{memoryState.locked=true;persistMemory();setTimeout(()=>{memoryState.flipped=[];memoryState.locked=false;drawMemory();},850);}persistMemory();}
+$("memory-reset").onclick=()=>{initMemory(true);drawMemory();};
+$("memory-continue").onclick=()=>{memoryViewGame=false;fillGift(4);markRead(4);};
+$("memory-replay-letter").onclick=()=>{memoryViewGame=true;fillGift(4);drawMemory();};
+
 let current=null, letterOpen=false;
 function render(){const grid=$("days");grid.replaceChildren();order.forEach((day,i)=>{const b=document.createElement("button");b.className=`tile ${day===24?"gold":day===25?"red":colors[i%colors.length]} ${[1,9,17,23].includes(day)?"wide":""} ${[13,5].includes(day)?"tall":""} ${opened.includes(day)?"opened":""} ${available(day)&&isUpdated(day)?"updated":""}`;const status=document.createElement("small");status.textContent=available(day)?(isUpdated(day)?"✦ Nuevo":opened.includes(day)?"♥ Abierto":"✦ Abrir"):"🔒";const n=document.createElement("strong");n.textContent=day;b.append(status,n);b.setAttribute("aria-label",`Día ${day}, ${available(day)?(isUpdated(day)?"contenido nuevo":"disponible"):"bloqueado"}`);b.onclick=()=>showGift(day);grid.append(b)});$("progress").textContent=`${order.filter(available).length} de 25 sorpresas disponibles · Hora de Ecuador${localPreview?" · Vista previa local":""}`}
-function fillGift(day){const ready=available(day),g=gifts[day];const special=ready&&day===1;const day3Letter=ready&&day===3&&starWon()&&!starPlaying&&!starViewGame;if(day3Letter)markRead(3);$("star-replay-letter").hidden=!(ready&&day===3&&starWon()&&!starViewGame&&!starPlaying); $("envelope").hidden=!special; $("envelope-hint").hidden=!special||letterOpen; $("letter").hidden=special&&!letterOpen; $("letter-signature").hidden=!special; $("letter").classList.toggle("special-letter",special||day3Letter);$("gift-date").textContent=`${day} DE DICIEMBRE`;$("gift-icon").textContent=ready?"♥":"🔒";$("gift-title").textContent=ready?(day3Letter?(g?.letterTitle||g?.title||"Una sorpresa en camino"):(g?.title||"Una sorpresa en camino")):"Aún no es el momento";$("gift-text").textContent=ready?(g?.text||"Este regalito todavía se está preparando. Vuelve pronto."):`Podrás abrir esta sorpresa en:
-${countdown(day)}`;const img=$("gift-image"),link=$("gift-link"),memory=$("gift-memory"),memoryImg=$("single-memory-img");img.hidden=!(ready&&g?.image);if(!img.hidden){if(img.getAttribute("src")!==g.image)img.src=g.image;}else img.removeAttribute("src");const showMemory=!!(day3Letter&&g?.memoryImage);memory.hidden=!showMemory;if(showMemory&&memoryImg.getAttribute("src")!==g.memoryImage)memoryImg.src=g.memoryImage;link.hidden=!(ready&&g?.link);if(!link.hidden)link.href=g.link;else link.removeAttribute("href");const puzzleDay=ready&&day===2; $("puzzle-memories").hidden=!(puzzleDay&&puzzleState.stage>=2); $("puzzle").hidden=!puzzleDay||puzzleState.stage>=2; if(puzzleDay){$("letter").hidden=puzzleState.stage<2;$("letter").classList.add("special-letter");if(puzzleState.stage>=2){$("gift-title").textContent="¡Lo lograste!";markRead(day);}} if(day===3&&ready){const showGame=!starWon()||starPlaying||starViewGame;$("star-game").hidden=!showGame;$("letter").hidden=!starWon()||starPlaying||starViewGame;$("star-replay").hidden=true;$("star-letter").hidden=!starWon()||starPlaying||!starViewGame;}else $("star-game").hidden=true; if(ready&&g&&day!==2&&day!==3&&(!special||letterOpen))markRead(day)}
-function showGift(day){letterOpen=false; $("envelope").classList.remove("unsealed"); $("envelope").setAttribute("aria-expanded","false"); current=day;if(day===3){starViewGame=!starWon();resetStarUI();}fillGift(day);if(day===2&&available(2))drawPuzzle();$("gift").showModal()}
+function fillGift(day){
+ const ready=available(day),g=gifts[day];
+ const special=ready&&day===1;
+ const day3Letter=ready&&day===3&&starWon()&&!starPlaying&&!starViewGame;
+ const memoryDay=ready&&day===4;
+ if(day3Letter)markRead(3);
+ $("star-replay-letter").hidden=!(ready&&day===3&&starWon()&&!starViewGame&&!starPlaying);
+ $("memory-replay-letter").hidden=!(memoryDay&&memoryWon()&&!memoryViewGame);
+ $("envelope").hidden=!special;
+ $("envelope-hint").hidden=!special||letterOpen;
+ $("letter").hidden=special&&!letterOpen;
+ $("letter-signature").hidden=!special;
+ $("letter").classList.toggle("special-letter",special||day3Letter||memoryDay);
+ $("gift-date").textContent=`${day} DE DICIEMBRE`;
+ $("gift-icon").textContent=ready?"♥":"🔒";
+ $("gift-title").textContent=ready?(day3Letter?(g?.letterTitle||g?.title||"Una sorpresa en camino"):(memoryDay&&memoryWon()&&!memoryViewGame?(g?.letterTitle||g?.title||"Una sorpresa en camino"):(g?.title||"Una sorpresa en camino"))):"Aún no es el momento";
+ $("gift-text").textContent=ready?(g?.text||"Este regalito todavía se está preparando. Vuelve pronto."):`Podrás abrir esta sorpresa en:
+${countdown(day)}`;
+ const img=$("gift-image"),link=$("gift-link"),memory=$("gift-memory"),memoryImg=$("single-memory-img");
+ img.hidden=!(ready&&g?.image);
+ if(!img.hidden){if(img.getAttribute("src")!==g.image)img.src=g.image;}else img.removeAttribute("src");
+ const showMemory=!!(day3Letter&&g?.memoryImage);
+ memory.hidden=!showMemory;
+ if(showMemory&&memoryImg.getAttribute("src")!==g.memoryImage)memoryImg.src=g.memoryImage;
+ link.hidden=!(ready&&g?.link);
+ if(!link.hidden)link.href=g.link;else link.removeAttribute("href");
+ const puzzleDay=ready&&day===2;
+ $("puzzle-memories").hidden=!(puzzleDay&&puzzleState.stage>=2);
+ $("puzzle").hidden=!puzzleDay||puzzleState.stage>=2;
+ if(puzzleDay){$("letter").hidden=puzzleState.stage<2;$("letter").classList.add("special-letter");if(puzzleState.stage>=2){$("gift-title").textContent="¡Lo lograste!";markRead(day);}}
+ if(day===3&&ready){const showGame=!starWon()||starPlaying||starViewGame;$("star-game").hidden=!showGame;$("letter").hidden=!starWon()||starPlaying||starViewGame;$("star-replay").hidden=true;$("star-letter").hidden=!starWon()||starPlaying||!starViewGame;}else $("star-game").hidden=true;
+ if(memoryDay){const showGame=!memoryWon()||memoryViewGame;$("memory-game").hidden=!showGame;$("letter").hidden=showGame; if(showGame)drawMemory(); if(memoryWon()&&!memoryViewGame)markRead(4);}else $("memory-game").hidden=true;
+ if(ready&&g&&day!==2&&day!==3&&day!==4&&(!special||letterOpen))markRead(day)
+}
+function showGift(day){letterOpen=false; $("envelope").classList.remove("unsealed"); $("envelope").setAttribute("aria-expanded","false"); current=day; if(day===3){starViewGame=!starWon();resetStarUI();} if(day===4){if(!memoryState.order.length)initMemory(true); memoryViewGame=!memoryWon();} fillGift(day); if(day===2&&available(2))drawPuzzle(); $("gift").showModal()}
 $("envelope").onclick=()=>{if(current!==1||!available(1)||letterOpen)return;letterOpen=true;$("envelope").classList.add("unsealed");$("envelope").setAttribute("aria-expanded","true");fillGift(1);};
 $("close").onclick=$("done").onclick=()=>$("gift").close();$("gift").addEventListener("close",()=>{const wasGift=current!==null;stopStars();current=null;if(wasGift&&!minionActive)secretAttempt();});
 const ambient=$("ambient"), waveAudio=$("wave-audio");
@@ -288,7 +352,7 @@ const shinQuestions=[
 {q:"¿Quién es muy ordenado entre sus amigos?",a:["Kazama","Bo","Shin-chan"],correct:0},
 {q:"¿Quién suele hablar muy poquito?",a:["Masao","Bo","Nené"],correct:1},
 {q:"¿Qué animal aparece mucho ligado a Shin-chan en recuerdos de la serie?",a:["Perrito","Conejo","Tigre"],correct:0},
-{q:"¿Cuántas preguntas necesitas acertar aquí para ganar?",a:["1","2","3"],correct:2}
+{q:"¿Cuántas preguntas necesitas acertar aquí para ganar?",a:["1","2","3","4"],correct:2}
 ];
 let shinStep=0,shinScore=0,shinLocked=false,shinSet=[];
 function shuffleList(a){const b=[...a];for(let i=b.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[b[i],b[k]]=[b[k],b[i]];}return b;}

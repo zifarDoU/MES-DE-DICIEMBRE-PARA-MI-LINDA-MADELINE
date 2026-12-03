@@ -127,3 +127,36 @@ body.marshmallow-theme:before{z-index:1;background:linear-gradient(#ffffff22,#8a
 /* V3.2.9.1 + V3.3.0: encuadre móvil un poquito más alejado */
 /* V3.3.2: shared portrait framing for all song videos. Full viewport width, 80% of original cover height; no lateral margins. */
 @media(max-width:760px) and (orientation:portrait){#skies-video{inset:10% 0 auto;width:100%;height:80%;object-fit:cover;object-position:center;transform:none;}}
+
+
+/* V3.4.0 — Día 4: memoria de nosotros */
+#memory-game{display:grid;gap:14px;margin-top:10px}
+#memory-instructions,#memory-status{margin:0;color:#6a3b57;text-align:center}
+#memory-hud{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff3f8;border:1px solid #efc5d8;border-radius:16px;padding:10px 14px;font-weight:700;color:#8a496a}
+#memory-stage{position:relative}
+#memory-float{position:absolute;left:50%;top:6px;transform:translate(-50%,10px);opacity:0;pointer-events:none;z-index:3;background:#7e4b68;color:#fff6fb;border:1px solid #f3d2e2;padding:8px 14px;border-radius:999px;font-weight:700;text-align:center;max-width:min(88%,320px);box-shadow:0 10px 30px #7e4b6840}
+#memory-float.show{animation:memoryFloat 2.6s ease forwards}
+@keyframes memoryFloat{0%{opacity:0;transform:translate(-50%,28px)}20%{opacity:1;transform:translate(-50%,6px)}70%{opacity:1;transform:translate(-50%,-10px)}100%{opacity:0;transform:translate(-50%,-36px)}}
+#memory-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.memory-card{aspect-ratio:1/1;border:none;background:none;padding:0;cursor:pointer;perspective:900px}
+.memory-card-inner{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transition:transform .45s ease}
+.memory-card.open .memory-card-inner{transform:rotateY(180deg)}
+.memory-card-face{position:absolute;inset:0;border-radius:18px;display:grid;place-items:center;backface-visibility:hidden;overflow:hidden}
+.memory-card-front{background:linear-gradient(160deg,#c55d89,#7e4b68);border:2px solid #f2c2d7;color:#fff7fb;font-size:2rem;box-shadow:0 8px 20px #7e4b6828}
+.memory-card-back{transform:rotateY(180deg);background:#fff8fc;border:2px solid #efc5d8}
+.memory-card-back img{width:100%;height:100%;object-fit:cover;display:block}
+.memory-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.memory-actions button,#memory-replay-letter{border:none;border-radius:999px;background:#7e4b68;color:#fff;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 10px 24px #7e4b6830}
+body.skies-theme #memory-hud,body.skies-theme #memory-status,body.skies-theme #memory-instructions{color:#f8edff}
+body.skies-theme #memory-hud{background:#242b68f5;border-color:#b3dafa}
+body.skies-theme .memory-card-front{background:linear-gradient(160deg,#9d507f,#514890);border-color:#e7c7ec}
+body.skies-theme .memory-card-back{background:#e9e7ff;border-color:#b1a5d8}
+body.skies-theme #memory-float{background:#514890;border-color:#f5c9e1;color:#fff4fc}
+body.skies-theme .memory-actions button,body.skies-theme #memory-replay-letter{background:#514890}
+body.marshmallow-theme #memory-hud,body.marshmallow-theme #memory-status,body.marshmallow-theme #memory-instructions{color:#fff7fc}
+body.marshmallow-theme #memory-hud{background:#71396de8;border-color:#ffd8ee}
+body.marshmallow-theme .memory-card-front{background:linear-gradient(160deg,#f08db3,#b45d89);border-color:#ffe7f5}
+body.marshmallow-theme .memory-card-back{background:#fff1f8;border-color:#f0bada}
+body.marshmallow-theme #memory-float{background:#b45d89;border-color:#fff1f7;color:#fff9fc}
+body.marshmallow-theme .memory-actions button,body.marshmallow-theme #memory-replay-letter{background:#b45d89}
+@media(max-width:650px){#memory-grid{gap:8px}.memory-card-face{border-radius:15px}#memory-float{font-size:.92rem;padding:8px 12px}}
