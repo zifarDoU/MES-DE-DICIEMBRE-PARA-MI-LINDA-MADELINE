@@ -339,13 +339,13 @@ $("minion-to-letter").onclick=showMinionReward;$("minion-return").onclick=()=>$(
 const skiesVideo=$("skies-video"), skiesEnabled=$("skies-enabled");
 const themeLibrary={
  skies:{id:"skies",trackFile:"21.mp3",bodyClass:"skies-theme",video:"assets/videos/skies-forever-blue-theme.mp4",texts:[[".eyebrow","BAJO EL MISMO CIELO"],["h1","Mi cielo siempre será azul contigo"],[".intro","Sin importar dónde estemos, siempre compartiremos el mismo cielo. ♡"],["footer","En cualquier universo, A+M ♥"]]},
- marshmallow:{id:"marshmallow",trackFile:"18.mp3",bodyClass:"marshmallow-theme",video:"assets/videos/marshmallow-theme.mp4",texts:[[".eyebrow","UN DICIEMBRE MÁS DULCE"],["h1","Marshmallow contigo"],[".intro","Un rincón pastel, suavecita la música y muchos detallitos para ti. ♡"],["footer","Hecho especialmente para ti mi Madelinda ♥"]]}
+ marshmallow:{id:"marshmallow",trackFile:"18.mp3",bodyClass:"marshmallow-theme",video:"assets/videos/marshmallow-theme.mp4",texts:[[".eyebrow","UN DICIEMBRE MÁS DULCE"],["h1","Eres el dulce que nunca dejaría de comer <3"],[".intro","Un poquito de dulce no viene mal amor, hay muchos detallitos para ti. ♡"],["footer","Hecho especialmente para ti mi Madelinda ♥"]]}
 };
 const themeHeader=$("calendar").querySelector("header");
 const themeTextRegistry=[
  {el:themeHeader.querySelector(".eyebrow"),values:{default:themeHeader.querySelector(".eyebrow").innerHTML,skies:"BAJO EL MISMO CIELO",marshmallow:"UN DICIEMBRE MÁS DULCE"}},
- {el:themeHeader.querySelector("h1"),values:{default:themeHeader.querySelector("h1").innerHTML,skies:"Mi cielo siempre será azul contigo",marshmallow:"Marshmallow contigo"}},
- {el:themeHeader.querySelector(".intro"),values:{default:themeHeader.querySelector(".intro").innerHTML,skies:"Sin importar dónde estemos, siempre compartiremos el mismo cielo. ♡",marshmallow:"Un rincón pastel, suavecita la música y muchos detallitos para ti. ♡"}},
+ {el:themeHeader.querySelector("h1"),values:{default:themeHeader.querySelector("h1").innerHTML,skies:"Mi cielo siempre será azul contigo",marshmallow:"Eres el dulce que nunca dejaría de comer <3"}},
+ {el:themeHeader.querySelector(".intro"),values:{default:themeHeader.querySelector(".intro").innerHTML,skies:"Sin importar dónde estemos, siempre compartiremos el mismo cielo. ♡",marshmallow:"Un poquito de dulce no viene mal amor, hay muchos detallitos para ti. ♡"}},
  {el:$("player").querySelector(".player-head strong"),values:{default:$("player").querySelector(".player-head strong").innerHTML,skies:"♫ Una melodía entre dos mundos",marshmallow:"♫ Un mundo más dulce contigo"}},
  {el:$("christmas-tree-title"),values:{default:$("christmas-tree-title").innerHTML,skies:"Nuestros pequeños recuerdos",marshmallow:"Nuestro arbolito de dulces"}},
  {el:$("calendar").querySelector("footer"),values:{default:$("calendar").querySelector("footer").innerHTML,skies:"En cualquier universo, A+M ♥",marshmallow:"Hecho especialmente para ti mi Madelinda ♥"}}
