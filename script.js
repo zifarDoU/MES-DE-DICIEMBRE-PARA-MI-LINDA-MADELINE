@@ -30,7 +30,7 @@ GRACIAS POR EXISTIR AMORCITOOOOO, ERES MI COPITO DE NIEVEEEE, TE ADORO DEMASIADO
 };
 const YEAR=2026, ZONE="America/Guayaquil";
 const $=id=>document.getElementById(id);
-const welcomeMessages=["Hola, Madeline.", "Que bueno verte por aquí, Madeline.", "Bienvenida devuelta.", "Hola, Madelinda.", "oLa mAdEleiNe", "Hola, Samantha.", "Hola, amorcito.", "Te amito mi amorcito.", "Muchos secretitos te esperan.", "¿ESTÁS AHÍ? ¿ESTAMOS CONECTADOS?", "Muchas sorpresas.", "Oscuro, cada vez más oscuro."];
+const welcomeMessages=["Hola, Madeline.", "Que bueno verte por aquí, Madeline.", "Bienvenida devuelta.", "Hola, Madelinda.", "oLa mAdEleiNe", "Hola, Samantha.", "Hola, amorcito.", "Te amito mi amorcito.", "Muchos secretitos te esperan.", "¿ESTÁS AHÍ? ¿ESTAMOS CONECTADOS?", "Muchas sorpresas.", "Oscuro, cada vez más oscuro.", "OLA AMOR TE AMOOOO.", "OLA MI COPITO DE NIEVEEE.", "Madeline, el calendario te espera."];
 $("welcome-message").textContent=welcomeMessages[Math.floor(Math.random()*welcomeMessages.length)];
 const order=[7,15,1,22,24,4,13,9,20,18,2,11,5,17,8,21,3,14,23,6,16,10,19,12,25];
 const colors=["cream","wine","red","cream","gold","cream","wine","red","green"];
@@ -113,7 +113,9 @@ const snow=$("snow");
 function spawnParticle(initial=false){
  const mobile=matchMedia("(max-width: 650px)").matches;
  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
- const themed=document.body.classList.contains("skies-theme");
+ const skiesTheme=document.body.classList.contains("skies-theme");
+ const marshTheme=document.body.classList.contains("marshmallow-theme");
+ const themed=skiesTheme||marshTheme;
  const r=Math.random(), kind=themed?null:r<.75?null:r<.83?"shin":r<.91?"minion":r<.96?"teto":"photo";
  const options=kind?stickerSets[kind].filter(src=>loaded.has(src)):[];
  const special=!$("calendar").hidden&&options.length&&snow.querySelectorAll(".special-flake").length<(mobile?2:3)&&!(kind==="photo"&&snow.querySelector(".photo-flake"));
@@ -121,7 +123,9 @@ function spawnParticle(initial=false){
  const duration=special?8+Math.random()*5:7+Math.random()*12;
  f.className=special?`flake special-flake ${kind==="photo"?"photo-flake":""}`:"flake";
  if(special){f.src=options[Math.floor(Math.random()*options.length)];f.alt="";f.style.width=(35+Math.random()*(mobile?15:30))+"px";f.style.setProperty("--turn",(Math.random()*70-35)+"deg");f.onerror=()=>f.remove();}
- else if(themed){f.classList.add("skies-flake");f.textContent=["♥","✦","☁","✧"][Math.floor(Math.random()*4)];}else f.textContent=Math.random()<.17?"✧":"•";
+ else if(skiesTheme){f.classList.add("skies-flake");f.textContent=["♥","✦","☁","✧"][Math.floor(Math.random()*4)];}
+ else if(marshTheme){f.classList.add("marsh-flake");f.textContent=["♡","☁","✦","✿"][Math.floor(Math.random()*4)];}
+ else f.textContent=Math.random()<.17?"✧":"•";
  f.style.left=(special?(4+Math.random()*82):Math.random()*100)+"%";
  f.style.animationDuration=duration+"s";
  f.style.animationDelay=initial?(-Math.random()*duration)+"s":"0s";
@@ -331,24 +335,46 @@ function openMinion(fromGame){if(minionActive||treeActive||shinActive)return;min
 function leaveMinion(){if(!minionActive)return;minionActive=false;minionAudio.pause();minionAudio.currentTime=0;document.body.classList.remove("minion-active");$("music").hidden=false;renderEggs();achVisibility();if(starPlaying&&starPaused){starPaused=false;starLast=0;starAudio.play().catch(()=>{});starFrame=requestAnimationFrame(starTick);}else if(minionResumeMusic)start();minionResumeMusic=false;showNextAchievement();}
 $("minion-to-letter").onclick=showMinionReward;$("minion-return").onclick=()=>$("minion-room").close();$("minion-room").addEventListener("close",leaveMinion);
 
-// V3.2.9: el audio es el reloj maestro del tema Skies.
+// V3.3.0: video temático por canción (Skies + Marshmallow).
 const skiesVideo=$("skies-video"), skiesEnabled=$("skies-enabled");
-const skiesHeader=$("calendar").querySelector("header");
-const skiesTexts=[[skiesHeader.querySelector(".eyebrow"),"BAJO EL MISMO CIELO"],[skiesHeader.querySelector("h1"),"Mi cielo siempre será azul contigo"],[skiesHeader.querySelector(".intro"),"Sin importar dónde estemos, siempre compartiremos el mismo cielo. ♡"],[$("player").querySelector(".player-head strong"),"♫ Una melodía entre dos mundos"],[$("christmas-tree-title"),"Nuestros pequeños recuerdos"],[$("calendar").querySelector("footer"),"En cualquier universo, A+M ♥"]].map(([el,text])=>({el,text,original:el.innerHTML}));
-let skiesOn=false, skiesFailed=false;
-try{skiesEnabled.checked=localStorage.getItem("am-skies-video")!=="off";}catch{}
-function syncSkies(){
- const active=track>=0&&tracks[track][2]==="21.mp3"&&!portalPlaying&&!$("calendar").hidden;
- if(active!==skiesOn){skiesOn=active;document.body.classList.toggle("skies-theme",active);for(const item of skiesTexts){if(active)item.el.textContent=item.text;else item.el.innerHTML=item.original;}snow.replaceChildren();for(let i=0;i<16;i++)spawnParticle(true);if(!active){skiesVideo.pause();skiesVideo.removeAttribute("src");skiesVideo.load();skiesFailed=false;}}
- const show=active&&skiesEnabled.checked&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!skiesFailed;
+const themeLibrary={
+ skies:{id:"skies",trackFile:"21.mp3",bodyClass:"skies-theme",video:"assets/videos/skies-forever-blue-theme.mp4",texts:[[".eyebrow","BAJO EL MISMO CIELO"],["h1","Mi cielo siempre será azul contigo"],[".intro","Sin importar dónde estemos, siempre compartiremos el mismo cielo. ♡"],["footer","En cualquier universo, A+M ♥"]]},
+ marshmallow:{id:"marshmallow",trackFile:"18.mp3",bodyClass:"marshmallow-theme",video:"assets/videos/marshmallow-theme.mp4",texts:[[".eyebrow","UN DICIEMBRE MÁS DULCE"],["h1","Marshmallow contigo"],[".intro","Un rincón pastel, suavecita la música y muchos detallitos para ti. ♡"],["footer","Hecho especialmente para ti mi Madelinda ♥"]]}
+};
+const themeHeader=$("calendar").querySelector("header");
+const themeTextRegistry=[
+ {el:themeHeader.querySelector(".eyebrow"),values:{default:themeHeader.querySelector(".eyebrow").innerHTML,skies:"BAJO EL MISMO CIELO",marshmallow:"UN DICIEMBRE MÁS DULCE"}},
+ {el:themeHeader.querySelector("h1"),values:{default:themeHeader.querySelector("h1").innerHTML,skies:"Mi cielo siempre será azul contigo",marshmallow:"Marshmallow contigo"}},
+ {el:themeHeader.querySelector(".intro"),values:{default:themeHeader.querySelector(".intro").innerHTML,skies:"Sin importar dónde estemos, siempre compartiremos el mismo cielo. ♡",marshmallow:"Un rincón pastel, suavecita la música y muchos detallitos para ti. ♡"}},
+ {el:$("player").querySelector(".player-head strong"),values:{default:$("player").querySelector(".player-head strong").innerHTML,skies:"♫ Una melodía entre dos mundos",marshmallow:"♫ Un mundo más dulce contigo"}},
+ {el:$("christmas-tree-title"),values:{default:$("christmas-tree-title").innerHTML,skies:"Nuestros pequeños recuerdos",marshmallow:"Nuestro arbolito de dulces"}},
+ {el:$("calendar").querySelector("footer"),values:{default:$("calendar").querySelector("footer").innerHTML,skies:"En cualquier universo, A+M ♥",marshmallow:"Hecho especialmente para ti mi Madelinda ♥"}}
+];
+let activeThemeId="";const themeFailed={};
+try{skiesEnabled.checked=localStorage.getItem("am-theme-video")!=="off";}catch{}
+function currentTrackTheme(){if(track<0||portalPlaying||$("calendar").hidden)return null;const file=tracks[track][2];return Object.values(themeLibrary).find(t=>t.trackFile===file)||null;}
+function applyThemeTexts(themeId){for(const item of themeTextRegistry){const value=item.values[themeId]??item.values.default;if(item.el.tagName==="H1")item.el.innerHTML=String(value).replace(/\n/g,"<br>");else item.el.innerHTML=value;}}
+function syncThemeVideo(){
+ const theme=currentTrackTheme();
+ const nextId=theme?theme.id:"";
+ if(nextId!==activeThemeId){
+  for(const item of Object.values(themeLibrary))document.body.classList.remove(item.bodyClass);
+  activeThemeId=nextId;
+  if(theme)document.body.classList.add(theme.bodyClass);
+  applyThemeTexts(activeThemeId);
+  snow.replaceChildren();for(let i=0;i<16;i++)spawnParticle(true);
+  skiesVideo.pause();skiesVideo.removeAttribute("src");skiesVideo.load();
+ }
+ const show=!!theme&&skiesEnabled.checked&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!themeFailed[nextId];
  skiesVideo.hidden=!show;
  if(!show){skiesVideo.pause();return;}
- if(!skiesVideo.getAttribute("src"))skiesVideo.src="assets/videos/skies-forever-blue-theme.mp4";
- skiesVideo.muted=true;skiesVideo.loop=false; // repetir la pista reinicia ambos relojes; nunca hay bucle independiente
- if(skiesVideo.readyState>=1){const target=Math.min(media.currentTime,Math.max(0,skiesVideo.duration-.05));if(Number.isFinite(target)&&Math.abs(skiesVideo.currentTime-target)>.3)skiesVideo.currentTime=target;}
- if(media.paused||media.ended||treeActive||shinActive||minionActive||starPlaying||document.hidden||(Number.isFinite(skiesVideo.duration)&&media.currentTime>=skiesVideo.duration)){skiesVideo.pause();}else if(skiesVideo.paused)skiesVideo.play().catch(()=>{});
+ if(skiesVideo.getAttribute("src")!==theme.video)skiesVideo.src=theme.video;
+ skiesVideo.muted=true;skiesVideo.loop=false; // solo acompaña la canción mientras ella esté sonando
+ if(skiesVideo.readyState>=1){const limit=Number.isFinite(skiesVideo.duration)&&skiesVideo.duration>0?Math.max(0,skiesVideo.duration-.05):Infinity;const target=Math.min(media.currentTime,limit);if(Number.isFinite(target)&&Math.abs(skiesVideo.currentTime-target)>.3)skiesVideo.currentTime=target;}
+ if(media.paused||media.ended||treeActive||shinActive||minionActive||starPlaying||document.hidden||(Number.isFinite(skiesVideo.duration)&&media.currentTime>=skiesVideo.duration)){skiesVideo.pause();}
+ else if(skiesVideo.paused)skiesVideo.play().catch(()=>{});
 }
-for(const event of ["play","playing","pause","timeupdate","seeking","seeked","ended","loadedmetadata","emptied","ratechange"])media.addEventListener(event,syncSkies);
-skiesVideo.addEventListener("loadedmetadata",syncSkies);skiesVideo.addEventListener("error",()=>{if(skiesVideo.getAttribute("src")){skiesFailed=true;skiesVideo.hidden=true;}});
-skiesEnabled.onchange=()=>{try{localStorage.setItem("am-skies-video",skiesEnabled.checked?"on":"off");}catch{}syncSkies();};
-new MutationObserver(syncSkies).observe($("calendar"),{attributes:true,attributeFilter:["hidden"]});document.addEventListener("visibilitychange",syncSkies);setInterval(syncSkies,500);syncSkies();
+for(const event of ["play","playing","pause","timeupdate","seeking","seeked","ended","loadedmetadata","emptied","ratechange"])media.addEventListener(event,syncThemeVideo);
+skiesVideo.addEventListener("loadedmetadata",syncThemeVideo);skiesVideo.addEventListener("error",()=>{if(activeThemeId){themeFailed[activeThemeId]=true;skiesVideo.hidden=true;}});
+skiesEnabled.onchange=()=>{try{localStorage.setItem("am-theme-video",skiesEnabled.checked?"on":"off");}catch{}syncThemeVideo();};
+new MutationObserver(syncThemeVideo).observe($("calendar"),{attributes:true,attributeFilter:["hidden"]});document.addEventListener("visibilitychange",syncThemeVideo);setInterval(syncThemeVideo,500);syncThemeVideo();
