@@ -307,8 +307,8 @@ $("shin-exit").onclick=leaveShin;$("shin-done").onclick=leaveShin;$("shin-quiz")
 function starWon(){return progressState.starsWon===true;}
 function minionFound(){return progressState.secrets["minion-star"]===true;}
 function minionSolved(){return progressState.secrets["minion-banana-done"]===true;}
-function minionChance(n){return n>=20?.30:n>=5?.10:n>=2?.07:.05;}
-const STAR_DURATION=30;
+function minionChance(n){return n>=10?.35:n>=5?.20:n>=2?.11:.08;}
+const STAR_DURATION=25;
 const starAudio=$("star-audio"),field=$("star-field");
 let starFrame=0,starElapsed=0,starLast=0,starNext=0,starScore=0,starObjects=[],minionAt=Infinity,minionSpawned=false,starPaused=false,starResumeMusic=false,minionResumeMusic=false,minionCollected=0;
 starAudio.volume=.35;
