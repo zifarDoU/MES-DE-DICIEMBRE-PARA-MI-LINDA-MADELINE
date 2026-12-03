@@ -26,11 +26,18 @@ Me gustó pasar aunque sea un ratito contigo mientras íbamos en el carrito amor
 A ver amorcito quería decirte que NUNCA pero NUNCA dudaré en que quiero todo contigo o sea amor, hemos pasado muchísimas cosas y seguimos reforzando nuestro vínculo de un modo en el que yo estoy muy WOW amor, o sea es que eres increíble, eres muy fuerte amorcito, te mereces todo lo bueno y bonito de este mundo por cómo eres y por absolutamente todo amor, siempre lo repito pero es que ERES LA PERSONITA MÁS PERFECTA DE ESTE MUNDOOOO.
 
 GRACIAS POR EXISTIR AMORCITOOOOO, ERES MI COPITO DE NIEVEEEE, TE ADORO DEMASIADO AMOOOR.`},
+  4: {version:1,title:"Memoria de nosotros",letterTitle:"Lo recordaste todo amor",text:`FELIZ 4 DE DICIEMBRE MI AMORCITOOO.
+
+Esta cartita está provisional por ahora, pero ya te dejé lista toda la estructura del regalito del día 4 para llenarla de nuestras imágenes, tus mensajitos y más detallitos lindos.
+
+Cada parejita encontrada tiene un pequeño mensajito flotante, y cuando completes el juego se desbloqueará esta sorpresa especial.
+
+Te amito muchísimo mi vida, pronto llenaré este espacio con más cositas bonitas para ti. <3`, image:"recuerdos/dia4-carta-provisional.webp"},
   24: {title:"Feliz Nochebuena", text:"Si llegas a ver esto Made o alguien que sepa que no sapee el codigo q los estoy vigilando... Y actualizando KNDJKJSDAJKADSSADKJ"}
 };
 const YEAR=2026, ZONE="America/Guayaquil";
 const $=id=>document.getElementById(id);
-const welcomeMessages=["Hola, Madeline.", "Que bueno verte por aquí, Madeline.", "Bienvenida devuelta.", "Hola, Madelinda.", "oLa mAdEleiNe", "Hola, Samantha.", "Hola, amorcito.", "Te amito mi amorcito.", "Muchos secretitos te esperan.", "¿ESTÁS AHÍ? ¿ESTAMOS CONECTADOS?", "Muchas sorpresas.", "Oscuro, cada vez más oscuro."];
+const welcomeMessages=["Hola, Madeline.", "Que bueno verte por aquí, Madeline.", "Bienvenida devuelta.", "Hola, Madelinda.", "oLa mAdEleiNe", "Hola, Samantha.", "Hola, amorcito.", "Te amito mi amorcito.", "Muchos secretitos te esperan.", "¿ESTÁS AHÍ? ¿ESTAMOS CONECTADOS?", "Muchas sorpresas.", "Oscuro, cada vez más oscuro.", "OLA AMOR TE AMOOOO.", "OLA MI COPITO DE NIEVEEE.", "Madeline, el calendario te espera."];
 $("welcome-message").textContent=welcomeMessages[Math.floor(Math.random()*welcomeMessages.length)];
 const order=[7,15,1,22,24,4,13,9,20,18,2,11,5,17,8,21,3,14,23,6,16,10,19,12,25];
 const colors=["cream","wine","red","cream","gold","cream","wine","red","green"];
@@ -46,7 +53,7 @@ function giftVersion(day){return gifts[day]?.version??1;}
 function isUpdated(day){return !!gifts[day]&&(progressState.readVersions[day]??0)>0&&progressState.readVersions[day]<giftVersion(day);}
 function markRead(day){if(!available(day)||!gifts[day])return;if(progressState.readVersions[day]===giftVersion(day))return;progressState.readVersions[day]=giftVersion(day);if(!opened.includes(day))opened.push(day);if(!localPreview)saveProgress();else if(typeof achReady!=="undefined"&&achReady)checkAchievements();render();}
 function unlockAt(day){return new Date(`${YEAR}-12-${String(day).padStart(2,"0")}T00:00:00-05:00`).getTime()}
-const localPreview=(location.protocol==="file:"||["localhost","127.0.0.1","[::1]"].includes(location.hostname))&&["1","2","3"].includes(new URLSearchParams(location.search).get("preview"));
+const localPreview=(location.protocol==="file:"||["localhost","127.0.0.1","[::1]"].includes(location.hostname))&&["1","2","3","4"].includes(new URLSearchParams(location.search).get("preview"));
 if(!localPreview)saveProgress();
 function available(day){return (localPreview&&day<=Number(new URLSearchParams(location.search).get("preview")))||Date.now()>=unlockAt(day)}
 function countdown(day){let s=Math.max(0,Math.ceil((unlockAt(day)-Date.now())/1000));return `${Math.floor(s/86400)} días, ${Math.floor(s%86400/3600)} h, ${Math.floor(s%3600/60)} min y ${s%60} s`}
@@ -60,11 +67,68 @@ function drawPuzzle(){const grid=$("puzzle-grid"), stage=puzzleState.stage;$("pu
 $("puzzle-next").onclick=()=>{if(!solvedPuzzle(puzzleState.board))return;puzzleState.stage++;puzzleSelected=-1;if(puzzleState.stage<2)puzzleState.board=shuffledPuzzle();persistPuzzle();drawPuzzle();if(puzzleState.stage===2)$("gift-title").scrollIntoView({block:"start",behavior:"smooth"});};
 $("puzzle-reset").onclick=()=>{puzzleSelected=-1;puzzleState.board=shuffledPuzzle();persistPuzzle();drawPuzzle();};
 
+const memoryCards=[
+ {key:"a",src:"recuerdos/dia4-1.webp",message:"Mi coincidencia favorita siempre serás tú."},
+ {key:"b",src:"recuerdos/dia4-2.webp",message:"Qué bonito se siente encontrarte otra vez."},
+ {key:"c",src:"recuerdos/dia4-3.webp",message:"En cualquier universo te volvería a elegir."},
+ {key:"d",src:"recuerdos/dia4-4.webp",message:"Mi copito de nieve hermoso."},
+ {key:"e",src:"recuerdos/dia4-5.webp",message:"Qué dulce coincidir contigo."},
+ {key:"f",src:"recuerdos/dia4-6.webp",message:"Tus ojitos siempre me encuentran."},
+ {key:"g",src:"recuerdos/dia4-7.webp",message:"Eres mi lugar favorito."},
+ {key:"h",src:"recuerdos/dia4-8.webp",message:"A+M por siempre, amor."}
+];
+let memoryState={order:[],flipped:[],matched:[],locked:false,moves:0,solved:false};
+let memoryViewGame=false;
+if(!localPreview){const old=progressState.memory4;if(old&&Array.isArray(old.order)&&old.order.length===16&&Array.isArray(old.matched)&&typeof old.moves==="number")memoryState={order:[...old.order],flipped:[],matched:[...old.matched],locked:false,moves:old.moves,solved:!!old.solved};}
+function shuffledMemory(){const deck=[];memoryCards.forEach(card=>{deck.push(card.key,card.key)});for(let i=deck.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[deck[i],deck[k]]=[deck[k],deck[i]]}return deck}
+function persistMemory(){if(!localPreview){progressState.memory4={order:[...memoryState.order],matched:[...memoryState.matched],moves:memoryState.moves,solved:memoryState.solved};saveProgress();}}
+function initMemory(force=false){if(force||!memoryState.order.length)memoryState={order:shuffledMemory(),flipped:[],matched:[],locked:false,moves:0,solved:false};else memoryState={...memoryState,flipped:[],locked:false};persistMemory();}
+function memoryWon(){return memoryState.solved||memoryState.matched.length===memoryCards.length}
+function showMemoryFloat(text){const msg=$("memory-float"); msg.textContent=text; msg.classList.remove("show"); void msg.offsetWidth; msg.classList.add("show"); clearTimeout(showMemoryFloat._t); showMemoryFloat._t=setTimeout(()=>msg.classList.remove("show"),2600);}
+function drawMemory(){const grid=$("memory-grid"); if(!memoryState.order.length)initMemory(); grid.replaceChildren(); memoryState.order.forEach((key,index)=>{const open=memoryState.flipped.includes(index)||memoryState.matched.includes(key);const btn=document.createElement("button");btn.type="button";btn.className="memory-card"+(open?" open":"");btn.setAttribute("aria-label","Tarjeta de memoria");btn.onclick=()=>flipMemory(index);const inner=document.createElement("span");inner.className="memory-card-inner";const front=document.createElement("span");front.className="memory-card-face memory-card-front";front.textContent="♥";const back=document.createElement("span");back.className="memory-card-face memory-card-back";const img=document.createElement("img");img.src=memoryCards.find(c=>c.key===key).src;img.alt="Recuerdo provisional";img.loading="lazy";back.append(img);inner.append(front,back);btn.append(inner);grid.append(btn);});$("memory-found").textContent=memoryState.matched.length;$("memory-total").textContent=memoryCards.length;$("memory-moves").textContent=memoryState.moves;$("memory-status").textContent=memoryWon()?"¡Juego completado amor!":"Encuentra las 8 parejas para desbloquear la carta.";$("memory-continue").hidden=!memoryWon();}
+function completeMemory(){memoryState.solved=true;persistMemory();drawMemory();$("memory-status").textContent="¡Lo lograste amor! Ya puedes abrir la cartita.";}
+function flipMemory(index){if(memoryState.locked||memoryState.flipped.includes(index))return;const key=memoryState.order[index];if(memoryState.matched.includes(key))return;memoryState.flipped.push(index);drawMemory();if(memoryState.flipped.length<2)return;memoryState.moves++;const [a,b]=memoryState.flipped;const ka=memoryState.order[a], kb=memoryState.order[b];if(ka===kb){memoryState.matched.push(ka);memoryState.flipped=[];const card=memoryCards.find(c=>c.key===ka);showMemoryFloat(card.message);persistMemory();drawMemory();if(memoryState.matched.length===memoryCards.length)completeMemory();}else{memoryState.locked=true;persistMemory();setTimeout(()=>{memoryState.flipped=[];memoryState.locked=false;drawMemory();},850);}persistMemory();}
+$("memory-reset").onclick=()=>{initMemory(true);drawMemory();};
+$("memory-continue").onclick=()=>{memoryViewGame=false;fillGift(4);markRead(4);};
+$("memory-replay-letter").onclick=()=>{memoryViewGame=true;fillGift(4);drawMemory();};
+
 let current=null, letterOpen=false;
 function render(){const grid=$("days");grid.replaceChildren();order.forEach((day,i)=>{const b=document.createElement("button");b.className=`tile ${day===24?"gold":day===25?"red":colors[i%colors.length]} ${[1,9,17,23].includes(day)?"wide":""} ${[13,5].includes(day)?"tall":""} ${opened.includes(day)?"opened":""} ${available(day)&&isUpdated(day)?"updated":""}`;const status=document.createElement("small");status.textContent=available(day)?(isUpdated(day)?"✦ Nuevo":opened.includes(day)?"♥ Abierto":"✦ Abrir"):"🔒";const n=document.createElement("strong");n.textContent=day;b.append(status,n);b.setAttribute("aria-label",`Día ${day}, ${available(day)?(isUpdated(day)?"contenido nuevo":"disponible"):"bloqueado"}`);b.onclick=()=>showGift(day);grid.append(b)});$("progress").textContent=`${order.filter(available).length} de 25 sorpresas disponibles · Hora de Ecuador${localPreview?" · Vista previa local":""}`}
-function fillGift(day){const ready=available(day),g=gifts[day];const special=ready&&day===1;const day3Letter=ready&&day===3&&starWon()&&!starPlaying&&!starViewGame;if(day3Letter)markRead(3);$("star-replay-letter").hidden=!(ready&&day===3&&starWon()&&!starViewGame&&!starPlaying); $("envelope").hidden=!special; $("envelope-hint").hidden=!special||letterOpen; $("letter").hidden=special&&!letterOpen; $("letter-signature").hidden=!special; $("letter").classList.toggle("special-letter",special||day3Letter);$("gift-date").textContent=`${day} DE DICIEMBRE`;$("gift-icon").textContent=ready?"♥":"🔒";$("gift-title").textContent=ready?(day3Letter?(g?.letterTitle||g?.title||"Una sorpresa en camino"):(g?.title||"Una sorpresa en camino")):"Aún no es el momento";$("gift-text").textContent=ready?(g?.text||"Este regalito todavía se está preparando. Vuelve pronto."):`Podrás abrir esta sorpresa en:
-${countdown(day)}`;const img=$("gift-image"),link=$("gift-link"),memory=$("gift-memory"),memoryImg=$("single-memory-img");img.hidden=!(ready&&g?.image);if(!img.hidden){if(img.getAttribute("src")!==g.image)img.src=g.image;}else img.removeAttribute("src");const showMemory=!!(day3Letter&&g?.memoryImage);memory.hidden=!showMemory;if(showMemory&&memoryImg.getAttribute("src")!==g.memoryImage)memoryImg.src=g.memoryImage;link.hidden=!(ready&&g?.link);if(!link.hidden)link.href=g.link;else link.removeAttribute("href");const puzzleDay=ready&&day===2; $("puzzle-memories").hidden=!(puzzleDay&&puzzleState.stage>=2); $("puzzle").hidden=!puzzleDay||puzzleState.stage>=2; if(puzzleDay){$("letter").hidden=puzzleState.stage<2;$("letter").classList.add("special-letter");if(puzzleState.stage>=2){$("gift-title").textContent="¡Lo lograste!";markRead(day);}} if(day===3&&ready){const showGame=!starWon()||starPlaying||starViewGame;$("star-game").hidden=!showGame;$("letter").hidden=!starWon()||starPlaying||starViewGame;$("star-replay").hidden=true;$("star-letter").hidden=!starWon()||starPlaying||!starViewGame;}else $("star-game").hidden=true; if(ready&&g&&day!==2&&day!==3&&(!special||letterOpen))markRead(day)}
-function showGift(day){letterOpen=false; $("envelope").classList.remove("unsealed"); $("envelope").setAttribute("aria-expanded","false"); current=day;if(day===3){starViewGame=!starWon();resetStarUI();}fillGift(day);if(day===2&&available(2))drawPuzzle();$("gift").showModal()}
+function fillGift(day){
+ const ready=available(day),g=gifts[day];
+ const special=ready&&day===1;
+ const day3Letter=ready&&day===3&&starWon()&&!starPlaying&&!starViewGame;
+ const memoryDay=ready&&day===4;
+ if(day3Letter)markRead(3);
+ $("star-replay-letter").hidden=!(ready&&day===3&&starWon()&&!starViewGame&&!starPlaying);
+ $("memory-replay-letter").hidden=!(memoryDay&&memoryWon()&&!memoryViewGame);
+ $("envelope").hidden=!special;
+ $("envelope-hint").hidden=!special||letterOpen;
+ $("letter").hidden=special&&!letterOpen;
+ $("letter-signature").hidden=!special;
+ $("letter").classList.toggle("special-letter",special||day3Letter||memoryDay);
+ $("gift-date").textContent=`${day} DE DICIEMBRE`;
+ $("gift-icon").textContent=ready?"♥":"🔒";
+ $("gift-title").textContent=ready?(day3Letter?(g?.letterTitle||g?.title||"Una sorpresa en camino"):(memoryDay&&memoryWon()&&!memoryViewGame?(g?.letterTitle||g?.title||"Una sorpresa en camino"):(g?.title||"Una sorpresa en camino"))):"Aún no es el momento";
+ $("gift-text").textContent=ready?(g?.text||"Este regalito todavía se está preparando. Vuelve pronto."):`Podrás abrir esta sorpresa en:
+${countdown(day)}`;
+ const img=$("gift-image"),link=$("gift-link"),memory=$("gift-memory"),memoryImg=$("single-memory-img");
+ img.hidden=!(ready&&g?.image);
+ if(!img.hidden){if(img.getAttribute("src")!==g.image)img.src=g.image;}else img.removeAttribute("src");
+ const showMemory=!!(day3Letter&&g?.memoryImage);
+ memory.hidden=!showMemory;
+ if(showMemory&&memoryImg.getAttribute("src")!==g.memoryImage)memoryImg.src=g.memoryImage;
+ link.hidden=!(ready&&g?.link);
+ if(!link.hidden)link.href=g.link;else link.removeAttribute("href");
+ const puzzleDay=ready&&day===2;
+ $("puzzle-memories").hidden=!(puzzleDay&&puzzleState.stage>=2);
+ $("puzzle").hidden=!puzzleDay||puzzleState.stage>=2;
+ if(puzzleDay){$("letter").hidden=puzzleState.stage<2;$("letter").classList.add("special-letter");if(puzzleState.stage>=2){$("gift-title").textContent="¡Lo lograste!";markRead(day);}}
+ if(day===3&&ready){const showGame=!starWon()||starPlaying||starViewGame;$("star-game").hidden=!showGame;$("letter").hidden=!starWon()||starPlaying||starViewGame;$("star-replay").hidden=true;$("star-letter").hidden=!starWon()||starPlaying||!starViewGame;}else $("star-game").hidden=true;
+ if(memoryDay){const showGame=!memoryWon()||memoryViewGame;$("memory-game").hidden=!showGame;$("letter").hidden=showGame; if(showGame)drawMemory(); if(memoryWon()&&!memoryViewGame)markRead(4);}else $("memory-game").hidden=true;
+ if(ready&&g&&day!==2&&day!==3&&day!==4&&(!special||letterOpen))markRead(day)
+}
+function showGift(day){letterOpen=false; $("envelope").classList.remove("unsealed"); $("envelope").setAttribute("aria-expanded","false"); current=day; if(day===3){starViewGame=!starWon();resetStarUI();} if(day===4){if(!memoryState.order.length)initMemory(true); memoryViewGame=!memoryWon();} fillGift(day); if(day===2&&available(2))drawPuzzle(); $("gift").showModal()}
 $("envelope").onclick=()=>{if(current!==1||!available(1)||letterOpen)return;letterOpen=true;$("envelope").classList.add("unsealed");$("envelope").setAttribute("aria-expanded","true");fillGift(1);};
 $("close").onclick=$("done").onclick=()=>$("gift").close();$("gift").addEventListener("close",()=>{const wasGift=current!==null;stopStars();current=null;if(wasGift&&!minionActive)secretAttempt();});
 const ambient=$("ambient"), waveAudio=$("wave-audio");
@@ -113,7 +177,9 @@ const snow=$("snow");
 function spawnParticle(initial=false){
  const mobile=matchMedia("(max-width: 650px)").matches;
  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
- const themed=document.body.classList.contains("skies-theme");
+ const skiesTheme=document.body.classList.contains("skies-theme");
+ const marshTheme=document.body.classList.contains("marshmallow-theme");
+ const themed=skiesTheme||marshTheme;
  const r=Math.random(), kind=themed?null:r<.75?null:r<.83?"shin":r<.91?"minion":r<.96?"teto":"photo";
  const options=kind?stickerSets[kind].filter(src=>loaded.has(src)):[];
  const special=!$("calendar").hidden&&options.length&&snow.querySelectorAll(".special-flake").length<(mobile?2:3)&&!(kind==="photo"&&snow.querySelector(".photo-flake"));
@@ -121,7 +187,9 @@ function spawnParticle(initial=false){
  const duration=special?8+Math.random()*5:7+Math.random()*12;
  f.className=special?`flake special-flake ${kind==="photo"?"photo-flake":""}`:"flake";
  if(special){f.src=options[Math.floor(Math.random()*options.length)];f.alt="";f.style.width=(35+Math.random()*(mobile?15:30))+"px";f.style.setProperty("--turn",(Math.random()*70-35)+"deg");f.onerror=()=>f.remove();}
- else if(themed){f.classList.add("skies-flake");f.textContent=["♥","✦","☁","✧"][Math.floor(Math.random()*4)];}else f.textContent=Math.random()<.17?"✧":"•";
+ else if(skiesTheme){f.classList.add("skies-flake");f.textContent=["♥","✦","☁","✧"][Math.floor(Math.random()*4)];}
+ else if(marshTheme){f.classList.add("marsh-flake");f.textContent=["♡","☁","✦","✿"][Math.floor(Math.random()*4)];}
+ else f.textContent=Math.random()<.17?"✧":"•";
  f.style.left=(special?(4+Math.random()*82):Math.random()*100)+"%";
  f.style.animationDuration=duration+"s";
  f.style.animationDelay=initial?(-Math.random()*duration)+"s":"0s";
@@ -284,7 +352,7 @@ const shinQuestions=[
 {q:"¿Quién es muy ordenado entre sus amigos?",a:["Kazama","Bo","Shin-chan"],correct:0},
 {q:"¿Quién suele hablar muy poquito?",a:["Masao","Bo","Nené"],correct:1},
 {q:"¿Qué animal aparece mucho ligado a Shin-chan en recuerdos de la serie?",a:["Perrito","Conejo","Tigre"],correct:0},
-{q:"¿Cuántas preguntas necesitas acertar aquí para ganar?",a:["1","2","3"],correct:2}
+{q:"¿Cuántas preguntas necesitas acertar aquí para ganar?",a:["1","2","3","4"],correct:2}
 ];
 let shinStep=0,shinScore=0,shinLocked=false,shinSet=[];
 function shuffleList(a){const b=[...a];for(let i=b.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[b[i],b[k]]=[b[k],b[i]];}return b;}
@@ -303,8 +371,8 @@ $("shin-exit").onclick=leaveShin;$("shin-done").onclick=leaveShin;$("shin-quiz")
 function starWon(){return progressState.starsWon===true;}
 function minionFound(){return progressState.secrets["minion-star"]===true;}
 function minionSolved(){return progressState.secrets["minion-banana-done"]===true;}
-function minionChance(n){return n>=20?.30:n>=5?.10:n>=2?.07:.05;}
-const STAR_DURATION=30;
+function minionChance(n){return n>=10?.35:n>=5?.20:n>=2?.11:.08;}
+const STAR_DURATION=25;
 const starAudio=$("star-audio"),field=$("star-field");
 let starFrame=0,starElapsed=0,starLast=0,starNext=0,starScore=0,starObjects=[],minionAt=Infinity,minionSpawned=false,starPaused=false,starResumeMusic=false,minionResumeMusic=false,minionCollected=0;
 starAudio.volume=.35;
@@ -331,24 +399,46 @@ function openMinion(fromGame){if(minionActive||treeActive||shinActive)return;min
 function leaveMinion(){if(!minionActive)return;minionActive=false;minionAudio.pause();minionAudio.currentTime=0;document.body.classList.remove("minion-active");$("music").hidden=false;renderEggs();achVisibility();if(starPlaying&&starPaused){starPaused=false;starLast=0;starAudio.play().catch(()=>{});starFrame=requestAnimationFrame(starTick);}else if(minionResumeMusic)start();minionResumeMusic=false;showNextAchievement();}
 $("minion-to-letter").onclick=showMinionReward;$("minion-return").onclick=()=>$("minion-room").close();$("minion-room").addEventListener("close",leaveMinion);
 
-// V3.2.9: el audio es el reloj maestro del tema Skies.
+// V3.3.0: video temático por canción (Skies + Marshmallow).
 const skiesVideo=$("skies-video"), skiesEnabled=$("skies-enabled");
-const skiesHeader=$("calendar").querySelector("header");
-const skiesTexts=[[skiesHeader.querySelector(".eyebrow"),"BAJO EL MISMO CIELO"],[skiesHeader.querySelector("h1"),"Mi cielo siempre será azul contigo"],[skiesHeader.querySelector(".intro"),"Sin importar dónde estemos, siempre compartiremos el mismo cielo. ♡"],[$("player").querySelector(".player-head strong"),"♫ Una melodía entre dos mundos"],[$("christmas-tree-title"),"Nuestros pequeños recuerdos"],[$("calendar").querySelector("footer"),"En cualquier universo, A+M ♥"]].map(([el,text])=>({el,text,original:el.innerHTML}));
-let skiesOn=false, skiesFailed=false;
-try{skiesEnabled.checked=localStorage.getItem("am-skies-video")!=="off";}catch{}
-function syncSkies(){
- const active=track>=0&&tracks[track][2]==="21.mp3"&&!portalPlaying&&!$("calendar").hidden;
- if(active!==skiesOn){skiesOn=active;document.body.classList.toggle("skies-theme",active);for(const item of skiesTexts){if(active)item.el.textContent=item.text;else item.el.innerHTML=item.original;}snow.replaceChildren();for(let i=0;i<16;i++)spawnParticle(true);if(!active){skiesVideo.pause();skiesVideo.removeAttribute("src");skiesVideo.load();skiesFailed=false;}}
- const show=active&&skiesEnabled.checked&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!skiesFailed;
+const themeLibrary={
+ skies:{id:"skies",trackFile:"21.mp3",bodyClass:"skies-theme",video:"assets/videos/skies-forever-blue-theme.mp4",texts:[[".eyebrow","BAJO EL MISMO CIELO"],["h1","Mi cielo siempre será azul contigo"],[".intro","Sin importar dónde estemos, siempre compartiremos el mismo cielo. ♡"],["footer","En cualquier universo, A+M ♥"]]},
+ marshmallow:{id:"marshmallow",trackFile:"18.mp3",bodyClass:"marshmallow-theme",video:"assets/videos/marshmallow-theme.mp4",texts:[[".eyebrow","UN DICIEMBRE MÁS DULCE"],["h1","Eres el dulce que nunca dejaría de comer <3"],[".intro","Un poquito de dulce no viene mal amor, hay muchos detallitos para ti. ♡"],["footer","Hecho especialmente para ti mi Madelinda ♥"]]}
+};
+const themeHeader=$("calendar").querySelector("header");
+const themeTextRegistry=[
+ {el:themeHeader.querySelector(".eyebrow"),values:{default:themeHeader.querySelector(".eyebrow").innerHTML,skies:"BAJO EL MISMO CIELO",marshmallow:"UN DICIEMBRE MÁS DULCE"}},
+ {el:themeHeader.querySelector("h1"),values:{default:themeHeader.querySelector("h1").innerHTML,skies:"Mi cielo siempre será azul contigo",marshmallow:"Eres el dulce que nunca dejaría de comer <3"}},
+ {el:themeHeader.querySelector(".intro"),values:{default:themeHeader.querySelector(".intro").innerHTML,skies:"Sin importar dónde estemos, siempre compartiremos el mismo cielo. ♡",marshmallow:"Un poquito de dulce no viene mal amor, hay muchos detallitos para ti. ♡"}},
+ {el:$("player").querySelector(".player-head strong"),values:{default:$("player").querySelector(".player-head strong").innerHTML,skies:"♫ Una melodía entre dos mundos",marshmallow:"♫ Un mundo más dulce contigo"}},
+ {el:$("christmas-tree-title"),values:{default:$("christmas-tree-title").innerHTML,skies:"Nuestros pequeños recuerdos",marshmallow:"Nuestro arbolito de dulces"}},
+ {el:$("calendar").querySelector("footer"),values:{default:$("calendar").querySelector("footer").innerHTML,skies:"En cualquier universo, A+M ♥",marshmallow:"Hecho especialmente para ti mi Madelinda ♥"}}
+];
+let activeThemeId="";const themeFailed={};
+try{skiesEnabled.checked=localStorage.getItem("am-theme-video")!=="off";}catch{}
+function currentTrackTheme(){if(track<0||portalPlaying||$("calendar").hidden)return null;const file=tracks[track][2];return Object.values(themeLibrary).find(t=>t.trackFile===file)||null;}
+function applyThemeTexts(themeId){for(const item of themeTextRegistry){const value=item.values[themeId]??item.values.default;if(item.el.tagName==="H1")item.el.innerHTML=String(value).replace(/\n/g,"<br>");else item.el.innerHTML=value;}}
+function syncThemeVideo(){
+ const theme=currentTrackTheme();
+ const nextId=theme?theme.id:"";
+ if(nextId!==activeThemeId){
+  for(const item of Object.values(themeLibrary))document.body.classList.remove(item.bodyClass);
+  activeThemeId=nextId;
+  if(theme)document.body.classList.add(theme.bodyClass);
+  applyThemeTexts(activeThemeId);
+  snow.replaceChildren();for(let i=0;i<16;i++)spawnParticle(true);
+  skiesVideo.pause();skiesVideo.removeAttribute("src");skiesVideo.load();
+ }
+ const show=!!theme&&skiesEnabled.checked&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!themeFailed[nextId];
  skiesVideo.hidden=!show;
  if(!show){skiesVideo.pause();return;}
- if(!skiesVideo.getAttribute("src"))skiesVideo.src="assets/videos/skies-forever-blue-theme.mp4";
- skiesVideo.muted=true;skiesVideo.loop=false; // repetir la pista reinicia ambos relojes; nunca hay bucle independiente
- if(skiesVideo.readyState>=1){const target=Math.min(media.currentTime,Math.max(0,skiesVideo.duration-.05));if(Number.isFinite(target)&&Math.abs(skiesVideo.currentTime-target)>.3)skiesVideo.currentTime=target;}
- if(media.paused||media.ended||treeActive||shinActive||minionActive||starPlaying||document.hidden||(Number.isFinite(skiesVideo.duration)&&media.currentTime>=skiesVideo.duration)){skiesVideo.pause();}else if(skiesVideo.paused)skiesVideo.play().catch(()=>{});
+ if(skiesVideo.getAttribute("src")!==theme.video)skiesVideo.src=theme.video;
+ skiesVideo.muted=true;skiesVideo.loop=false; // solo acompaña la canción mientras ella esté sonando
+ if(skiesVideo.readyState>=1){const limit=Number.isFinite(skiesVideo.duration)&&skiesVideo.duration>0?Math.max(0,skiesVideo.duration-.05):Infinity;const target=Math.min(media.currentTime,limit);if(Number.isFinite(target)&&Math.abs(skiesVideo.currentTime-target)>.3)skiesVideo.currentTime=target;}
+ if(media.paused||media.ended||treeActive||shinActive||minionActive||starPlaying||document.hidden||(Number.isFinite(skiesVideo.duration)&&media.currentTime>=skiesVideo.duration)){skiesVideo.pause();}
+ else if(skiesVideo.paused)skiesVideo.play().catch(()=>{});
 }
-for(const event of ["play","playing","pause","timeupdate","seeking","seeked","ended","loadedmetadata","emptied","ratechange"])media.addEventListener(event,syncSkies);
-skiesVideo.addEventListener("loadedmetadata",syncSkies);skiesVideo.addEventListener("error",()=>{if(skiesVideo.getAttribute("src")){skiesFailed=true;skiesVideo.hidden=true;}});
-skiesEnabled.onchange=()=>{try{localStorage.setItem("am-skies-video",skiesEnabled.checked?"on":"off");}catch{}syncSkies();};
-new MutationObserver(syncSkies).observe($("calendar"),{attributes:true,attributeFilter:["hidden"]});document.addEventListener("visibilitychange",syncSkies);setInterval(syncSkies,500);syncSkies();
+for(const event of ["play","playing","pause","timeupdate","seeking","seeked","ended","loadedmetadata","emptied","ratechange"])media.addEventListener(event,syncThemeVideo);
+skiesVideo.addEventListener("loadedmetadata",syncThemeVideo);skiesVideo.addEventListener("error",()=>{if(activeThemeId){themeFailed[activeThemeId]=true;skiesVideo.hidden=true;}});
+skiesEnabled.onchange=()=>{try{localStorage.setItem("am-theme-video",skiesEnabled.checked?"on":"off");}catch{}syncThemeVideo();};
+new MutationObserver(syncThemeVideo).observe($("calendar"),{attributes:true,attributeFilter:["hidden"]});document.addEventListener("visibilitychange",syncThemeVideo);setInterval(syncThemeVideo,500);syncThemeVideo();
