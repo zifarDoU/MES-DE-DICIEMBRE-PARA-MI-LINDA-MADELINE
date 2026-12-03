@@ -179,7 +179,8 @@ function spawnParticle(initial=false){
  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
  const skiesTheme=document.body.classList.contains("skies-theme");
  const marshTheme=document.body.classList.contains("marshmallow-theme");
- const themed=skiesTheme||marshTheme;
+ const ochameTheme=document.body.classList.contains("ochame-theme");
+ const themed=skiesTheme||marshTheme||ochameTheme;
  const r=Math.random(), kind=themed?null:r<.75?null:r<.83?"shin":r<.91?"minion":r<.96?"teto":"photo";
  const options=kind?stickerSets[kind].filter(src=>loaded.has(src)):[];
  const special=!$("calendar").hidden&&options.length&&snow.querySelectorAll(".special-flake").length<(mobile?2:3)&&!(kind==="photo"&&snow.querySelector(".photo-flake"));
@@ -189,6 +190,7 @@ function spawnParticle(initial=false){
  if(special){f.src=options[Math.floor(Math.random()*options.length)];f.alt="";f.style.width=(35+Math.random()*(mobile?15:30))+"px";f.style.setProperty("--turn",(Math.random()*70-35)+"deg");f.onerror=()=>f.remove();}
  else if(skiesTheme){f.classList.add("skies-flake");f.textContent=["♥","✦","☁","✧"][Math.floor(Math.random()*4)];}
  else if(marshTheme){f.classList.add("marsh-flake");f.textContent=["♡","☁","✦","✿"][Math.floor(Math.random()*4)];}
+ else if(ochameTheme){f.classList.add("ochame-flake");f.textContent=["♪","♡","✦","♫"][Math.floor(Math.random()*4)];}
  else f.textContent=Math.random()<.17?"✧":"•";
  f.style.left=(special?(4+Math.random()*82):Math.random()*100)+"%";
  f.style.animationDuration=duration+"s";
@@ -399,20 +401,21 @@ function openMinion(fromGame){if(minionActive||treeActive||shinActive)return;min
 function leaveMinion(){if(!minionActive)return;minionActive=false;minionAudio.pause();minionAudio.currentTime=0;document.body.classList.remove("minion-active");$("music").hidden=false;renderEggs();achVisibility();if(starPlaying&&starPaused){starPaused=false;starLast=0;starAudio.play().catch(()=>{});starFrame=requestAnimationFrame(starTick);}else if(minionResumeMusic)start();minionResumeMusic=false;showNextAchievement();}
 $("minion-to-letter").onclick=showMinionReward;$("minion-return").onclick=()=>$("minion-room").close();$("minion-room").addEventListener("close",leaveMinion);
 
-// V3.3.0: video temático por canción (Skies + Marshmallow).
+// V3.4.1: video temático por canción (Skies + Marshmallow + Ochame).
 const skiesVideo=$("skies-video"), skiesEnabled=$("skies-enabled");
 const themeLibrary={
  skies:{id:"skies",trackFile:"21.mp3",bodyClass:"skies-theme",video:"assets/videos/skies-forever-blue-theme.mp4",texts:[[".eyebrow","BAJO EL MISMO CIELO"],["h1","Mi cielo siempre será azul contigo"],[".intro","Sin importar dónde estemos, siempre compartiremos el mismo cielo. ♡"],["footer","En cualquier universo, A+M ♥"]]},
- marshmallow:{id:"marshmallow",trackFile:"18.mp3",bodyClass:"marshmallow-theme",video:"assets/videos/marshmallow-theme.mp4",texts:[[".eyebrow","UN DICIEMBRE MÁS DULCE"],["h1","Eres el dulce que nunca dejaría de comer <3"],[".intro","Un poquito de dulce no viene mal amor, hay muchos detallitos para ti. ♡"],["footer","Hecho especialmente para ti mi Madelinda ♥"]]}
+ marshmallow:{id:"marshmallow",trackFile:"18.mp3",bodyClass:"marshmallow-theme",video:"assets/videos/marshmallow-theme.mp4",texts:[[".eyebrow","UN DICIEMBRE MÁS DULCE"],["h1","Eres el dulce que nunca dejaría de comer <3"],[".intro","Un poquito de dulce no viene mal amor, hay muchos detallitos para ti. ♡"],["footer","Hecho especialmente para ti mi Madelinda ♥"]]},
+ ochame:{id:"ochame",trackFile:"19.mp3",bodyClass:"ochame-theme",video:"assets/videos/ochame-kinou-theme.mp4",texts:[[".eyebrow","Eres mi memoria más preciada. <3"],["h1","Quiero que la alarma nunca suene mientras estoy contigo."],[".intro","Nunca podré olvidarte, eres mi memoria más preciada. ♡"],["footer","Hecho especialmente para ti mi Madelinda ♥"]]}
 };
 const themeHeader=$("calendar").querySelector("header");
 const themeTextRegistry=[
- {el:themeHeader.querySelector(".eyebrow"),values:{default:themeHeader.querySelector(".eyebrow").innerHTML,skies:"BAJO EL MISMO CIELO",marshmallow:"UN DICIEMBRE MÁS DULCE"}},
- {el:themeHeader.querySelector("h1"),values:{default:themeHeader.querySelector("h1").innerHTML,skies:"Mi cielo siempre será azul contigo",marshmallow:"Eres el dulce que nunca dejaría de comer <3"}},
- {el:themeHeader.querySelector(".intro"),values:{default:themeHeader.querySelector(".intro").innerHTML,skies:"Sin importar dónde estemos, siempre compartiremos el mismo cielo. ♡",marshmallow:"Un poquito de dulce no viene mal amor, hay muchos detallitos para ti. ♡"}},
- {el:$("player").querySelector(".player-head strong"),values:{default:$("player").querySelector(".player-head strong").innerHTML,skies:"♫ Una melodía entre dos mundos",marshmallow:"♫ Un mundo más dulce contigo"}},
- {el:$("christmas-tree-title"),values:{default:$("christmas-tree-title").innerHTML,skies:"Nuestros pequeños recuerdos",marshmallow:"Nuestro arbolito de dulces"}},
- {el:$("calendar").querySelector("footer"),values:{default:$("calendar").querySelector("footer").innerHTML,skies:"En cualquier universo, A+M ♥",marshmallow:"Hecho especialmente para ti mi Madelinda ♥"}}
+ {el:themeHeader.querySelector(".eyebrow"),values:{default:themeHeader.querySelector(".eyebrow").innerHTML,skies:"BAJO EL MISMO CIELO",marshmallow:"UN DICIEMBRE MÁS DULCE",ochame:"Eres mi memoria más preciada. <3"}},
+ {el:themeHeader.querySelector("h1"),values:{default:themeHeader.querySelector("h1").innerHTML,skies:"Mi cielo siempre será azul contigo",marshmallow:"Eres el dulce que nunca dejaría de comer <3",ochame:"Quiero que la alarma nunca suene mientras estoy contigo."}},
+ {el:themeHeader.querySelector(".intro"),values:{default:themeHeader.querySelector(".intro").innerHTML,skies:"Sin importar dónde estemos, siempre compartiremos el mismo cielo. ♡",marshmallow:"Un poquito de dulce no viene mal amor, hay muchos detallitos para ti. ♡",ochame:"Nunca podré olvidarte, eres mi memoria más preciada. ♡"}},
+ {el:$("player").querySelector(".player-head strong"),values:{default:$("player").querySelector(".player-head strong").innerHTML,skies:"♫ Una melodía entre dos mundos",marshmallow:"♫ Un mundo más dulce contigo",ochame:"♫ Un recuerdo cantado contigo"}},
+ {el:$("christmas-tree-title"),values:{default:$("christmas-tree-title").innerHTML,skies:"Nuestros pequeños recuerdos",marshmallow:"Nuestro arbolito de dulces",ochame:"Nuestro arbolito de recuerdos"}},
+ {el:$("calendar").querySelector("footer"),values:{default:$("calendar").querySelector("footer").innerHTML,skies:"En cualquier universo, A+M ♥",marshmallow:"Hecho especialmente para ti mi Madelinda ♥",ochame:"Nunca podré olvidarte, eres mi memoria más preciada. ♥"}}
 ];
 let activeThemeId="";const themeFailed={};
 try{skiesEnabled.checked=localStorage.getItem("am-theme-video")!=="off";}catch{}

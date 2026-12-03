@@ -160,3 +160,38 @@ body.marshmallow-theme .memory-card-back{background:#fff1f8;border-color:#f0bada
 body.marshmallow-theme #memory-float{background:#b45d89;border-color:#fff1f7;color:#fff9fc}
 body.marshmallow-theme .memory-actions button,body.marshmallow-theme #memory-replay-letter{background:#b45d89}
 @media(max-width:650px){#memory-grid{gap:8px}.memory-card-face{border-radius:15px}#memory-float{font-size:.92rem;padding:8px 12px}}
+
+/* V3.4.1 · Tema Ochame Kinou */
+body.ochame-theme{--cream:#fff8fb;--gold:#ffd8df;--wine:#8a3656;background:linear-gradient(165deg,#ffd6d8 0%,#ffd7ec 38%,#f4b9d2 100%);color:#fff9fb}
+body.ochame-theme:before{z-index:1;background:linear-gradient(#fff5f85a,#b85b8642);pointer-events:none}
+body.ochame-theme main{z-index:2}
+body.ochame-theme #snow{z-index:3}
+body.ochame-theme .music{z-index:4;background:#9f4b6c;border-color:#ffd6df;color:#fff7fa}
+body.ochame-theme header{text-shadow:0 2px 12px #ab5b80}
+body.ochame-theme .tile{border-color:#ffeef59a;transition:background .7s,color .7s,transform .2s}
+body.ochame-theme .tile.red{background:#f48aa4eb;color:#fff}
+body.ochame-theme .tile.wine{background:#d36ea2ed;color:#fff}
+body.ochame-theme .tile.cream{background:#fff5f8f0;color:#a24c71}
+body.ochame-theme .tile.green{background:#c0a6ffea;color:#fff}
+body.ochame-theme .tile.gold{background:linear-gradient(135deg,#ffe1cb,#ffd5df 52%,#ffc3d7 100%);color:#9d4b6b}
+body.ochame-theme .tile.gold:before{background:linear-gradient(90deg,transparent 44%,#fffafb95 44% 56%,transparent 56%),linear-gradient(0deg,transparent 44%,#fffafb95 44% 56%,transparent 56%)}
+body.ochame-theme #player,body.ochame-theme #hints-panel,body.ochame-theme #ach-panel{background:#8e3f62eb;color:#fff7fb;border-color:#ffd8e5}
+body.ochame-theme #player button,body.ochame-theme #hints-panel button,body.ochame-theme #ach-panel button{background:#be658d;color:#fff;border-color:#ffdbe7}
+body.ochame-theme #player button.active,body.ochame-theme #player button[aria-pressed=true]{background:#ffd3df;color:#863755;border-color:#fff4f7}
+body.ochame-theme #player input{accent-color:#ffd0db}
+body.ochame-theme #christmas-tree{background:#b4577ecc;border-color:#ffdbe7}
+body.ochame-theme #gift{background:#fff4f8;color:#8a4060}
+body.ochame-theme #gift .eyebrow{color:#be688b}
+body.ochame-theme #gift #done,body.ochame-theme #gift-link{background:#be658d;color:#fff}
+body.ochame-theme #gift .special-letter{background:#fffafe;color:#8a4060;border-color:#f3bfd2}
+body.ochame-theme #close{color:#8a4060}
+body.ochame-theme .ochame-flake{color:#fff5fb;text-shadow:0 0 10px #ffbad1;font-size:18px}
+body.ochame-theme .ach-card{background:#b55f88}
+body.ochame-theme #ornament-count{color:#fff0f5}
+body.ochame-theme #memory-hud,body.ochame-theme #memory-status,body.ochame-theme #memory-instructions{color:#fff7fb}
+body.ochame-theme #memory-hud{background:#8e3f62eb;border-color:#ffd8e5}
+body.ochame-theme .memory-card-front{background:linear-gradient(160deg,#f28ca8,#c6648e);border-color:#ffe7f1}
+body.ochame-theme .memory-card-back{background:#fff4f8;border-color:#f3bfd2}
+body.ochame-theme #memory-float{background:#be658d;border-color:#fff4f7;color:#fff9fc}
+body.ochame-theme .memory-actions button,body.ochame-theme #memory-replay-letter{background:#be658d}
+@media(max-width:650px){body.ochame-theme header h1{font-size:clamp(2rem,8vw,3.5rem)}}
