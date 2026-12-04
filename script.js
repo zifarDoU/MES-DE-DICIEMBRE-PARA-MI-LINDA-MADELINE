@@ -453,6 +453,36 @@ const scene1225=$("secret1225-scene"), audio1225=$("secret1225-audio");
 const galleryAudio1225=$("secret1225-gallery-audio"), ghost1225=$("ghost1225");
 const ghosts1225=["Encuéntrala.","December","Pobres niños, pobre niña.","FRIEND.","Holiday"];
 let resume1225=false, timer1225, ghostTimer1225;
+// CRT: interferencia generada en tiempo real, solamente detrás de la galería.
+const crt1225=$("crt1225"), crtCtx1225=crt1225.getContext("2d"), crtReduced1225=matchMedia("(prefers-reduced-motion: reduce)");
+let crtFrame1225=0, crtLast1225=0, crtPixels1225=null;
+function paintCRT1225(t){
+ if(!scene1225.open||$("secret1225-content").hidden||document.hidden){crtFrame1225=0;return;}
+ if(!crtCtx1225)return;
+ if(t-crtLast1225>=83||!crtPixels1225){
+  crtLast1225=t;
+  const w=240,h=Math.max(120,Math.min(420,Math.round(240*scene1225.clientHeight/Math.max(1,scene1225.clientWidth))));
+  if(crt1225.width!==w||crt1225.height!==h||!crtPixels1225){crt1225.width=w;crt1225.height=h;crtPixels1225=crtCtx1225.createImageData(w,h);}
+  const d=crtPixels1225.data, sec=t/1000, band=(sec*.095%1)*h, tear=(sec*.061%1)*h;
+  for(let y=0;y<h;y++){
+   const roll=Math.exp(-Math.pow((y-band)/(h*.065),2));
+   const split=Math.exp(-Math.pow((y-tear)/(h*.023),2));
+   const shift=Math.round(12*Math.sin(sec*1.5+y*.13)*split+3*Math.sin(y*.07+sec));
+   const line=(Math.random()-.5)*10+roll*17+split*12;
+   for(let x=0;x<w;x++){
+    const xx=(x+shift+w)%w, wave=Math.sin(xx*.11+y*.07+sec*1.8)*3;
+    const n=Math.max(0,Math.min(74,12+Math.random()*24+line+wave+(y%2===0?3:-3)));
+    const i=(y*w+x)*4;d[i]=d[i+1]=d[i+2]=n;d[i+3]=255;
+   }
+  }
+  crtCtx1225.putImageData(crtPixels1225,0,0);
+ }
+ if(!crtReduced1225.matches)crtFrame1225=requestAnimationFrame(paintCRT1225);else crtFrame1225=0;
+}
+function startCRT1225(){if(!crtFrame1225&&crtCtx1225&&scene1225.open&&!$("secret1225-content").hidden&&!document.hidden)crtFrame1225=requestAnimationFrame(paintCRT1225);}
+function stopCRT1225(){cancelAnimationFrame(crtFrame1225);crtFrame1225=0;}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopCRT1225();else startCRT1225();});
+crtReduced1225.addEventListener("change",()=>{stopCRT1225();startCRT1225();});
 function nextGhost1225(){
  if(!scene1225.open||$("secret1225-content").hidden)return;
  ghost1225.textContent=ghosts1225[Math.floor(Math.random()*ghosts1225.length)];
@@ -467,7 +497,7 @@ function open1225(){
  $("secret1225-point").hidden=false;$("secret1225-content").hidden=true;
  document.documentElement.classList.add("secret1225-active");scene1225.scrollTop=0;scene1225.showModal();
  audio1225.volume=.3;audio1225.currentTime=0;audio1225.play().catch(()=>{});
- timer1225=setTimeout(()=>{if(!scene1225.open)return;audio1225.pause();galleryAudio1225.volume=.3;galleryAudio1225.currentTime=0;galleryAudio1225.play().catch(()=>{});$("secret1225-point").hidden=true;$("secret1225-content").hidden=false;scene1225.scrollTop=0;nextGhost1225();progressState.firstVisit1225=true;progressState.secrets["1225"]=true;markEggRead("1225");checkAchievements(false);},3000);
+ timer1225=setTimeout(()=>{if(!scene1225.open)return;audio1225.pause();galleryAudio1225.volume=.3;galleryAudio1225.currentTime=0;galleryAudio1225.play().catch(()=>{});$("secret1225-point").hidden=true;$("secret1225-content").hidden=false;scene1225.scrollTop=0;startCRT1225();nextGhost1225();progressState.firstVisit1225=true;progressState.secrets["1225"]=true;markEggRead("1225");checkAchievements(false);},3000);
 }
 $("secret1225-exit").onclick=()=>scene1225.close();
-scene1225.addEventListener("close",()=>{clearTimeout(timer1225);clearTimeout(ghostTimer1225);ghost1225.classList.remove("appear");audio1225.pause();galleryAudio1225.pause();document.documentElement.classList.remove("secret1225-active");if(resume1225&&!treeActive&&!shinActive&&!minionActive)start();resume1225=false;renderEggs();});
+scene1225.addEventListener("close",()=>{stopCRT1225();clearTimeout(timer1225);clearTimeout(ghostTimer1225);ghost1225.classList.remove("appear");audio1225.pause();galleryAudio1225.pause();document.documentElement.classList.remove("secret1225-active");if(resume1225&&!treeActive&&!shinActive&&!minionActive)start();resume1225=false;renderEggs();});

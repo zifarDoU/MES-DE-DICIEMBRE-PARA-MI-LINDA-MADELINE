@@ -221,3 +221,14 @@ html.secret1225-active,html.secret1225-active body{overflow:hidden!important;ove
 @keyframes ghost1225{0%,100%{opacity:0}35%,65%{opacity:.25}}
 @media(max-width:600px){.gallery1225{max-width:100%;gap:10px}.gallery1225 img:last-child{width:calc((100% - 10px)/2)}}
 @media(prefers-reduced-motion:reduce){.noise1225{animation:none}#ghost1225.appear{animation:none;opacity:.15}}
+
+/* V3.4.5 — CRT oscuro: ruido de señal, barrido y desgarros horizontales. */
+#secret1225-content .noise1225{animation:none;opacity:.12}
+#crt1225{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.56;image-rendering:pixelated;mix-blend-mode:screen}
+.crt-lines1225{position:fixed;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,#0005 0px,#0005 1px,transparent 1px,transparent 4px);box-shadow:inset 0 0 120px 25px #0009;opacity:.65}
+.crt-lines1225:after{content:"";position:absolute;left:0;right:0;height:12%;top:-15%;background:linear-gradient(transparent,#a4a4a410 40%,#b0b0b01c 50%,#88888808 60%,transparent);animation:crt-roll1225 11s linear infinite}
+@keyframes crt-roll1225{to{top:110%}}
+#ghost1225{z-index:1;text-shadow:2px 0 #aaa3,-2px 0 #7773}
+#ghost1225.appear{animation:ghost1225 3.8s ease-in-out both,ghost-tear1225 3.8s ease-in-out both}
+@keyframes ghost-tear1225{0%,100%{transform:translate(-50%,-50%)}30%{transform:translate(calc(-50% + 5px),-50%) skewX(2deg)}55%{transform:translate(calc(-50% - 5px),-50%) skewX(-2deg)}75%{transform:translate(-50%,-50%)}}
+@media(prefers-reduced-motion:reduce){.crt-lines1225:after{animation:none;display:none}#ghost1225.appear{animation:none;opacity:.15}}
