@@ -450,14 +450,24 @@ new MutationObserver(syncThemeVideo).observe($("calendar"),{attributes:true,attr
 
 // V3.4.3: escena 1225 y colección.
 const scene1225=$("secret1225-scene"), audio1225=$("secret1225-audio");
-let resume1225=false, timer1225;
+const galleryAudio1225=$("secret1225-gallery-audio"), ghost1225=$("ghost1225");
+const ghosts1225=["Encuéntrala.","December","Pobres niños, pobre niña.","FRIEND.","Holiday"];
+let resume1225=false, timer1225, ghostTimer1225;
+function nextGhost1225(){
+ if(!scene1225.open||$("secret1225-content").hidden)return;
+ ghost1225.textContent=ghosts1225[Math.floor(Math.random()*ghosts1225.length)];
+ ghost1225.style.left=(18+Math.random()*64)+"%";
+ ghost1225.style.top=(12+Math.random()*76)+"%";
+ ghost1225.classList.remove("appear");void ghost1225.offsetWidth;ghost1225.classList.add("appear");
+ ghostTimer1225=setTimeout(nextGhost1225,4000+Math.random()*2000);
+}
 function open1225(){
  if(scene1225.open)return;
  resume1225=!media.paused;media.pause();closeHints();$("player").hidden=true;
  $("secret1225-point").hidden=false;$("secret1225-content").hidden=true;
- scene1225.scrollTop=0;scene1225.showModal();
+ document.documentElement.classList.add("secret1225-active");scene1225.scrollTop=0;scene1225.showModal();
  audio1225.volume=.3;audio1225.currentTime=0;audio1225.play().catch(()=>{});
- timer1225=setTimeout(()=>{if(!scene1225.open)return;$("secret1225-point").hidden=true;$("secret1225-content").hidden=false;scene1225.scrollTop=0;progressState.firstVisit1225=true;progressState.secrets["1225"]=true;markEggRead("1225");checkAchievements(false);},3000);
+ timer1225=setTimeout(()=>{if(!scene1225.open)return;audio1225.pause();galleryAudio1225.volume=.3;galleryAudio1225.currentTime=0;galleryAudio1225.play().catch(()=>{});$("secret1225-point").hidden=true;$("secret1225-content").hidden=false;scene1225.scrollTop=0;nextGhost1225();progressState.firstVisit1225=true;progressState.secrets["1225"]=true;markEggRead("1225");checkAchievements(false);},3000);
 }
 $("secret1225-exit").onclick=()=>scene1225.close();
-scene1225.addEventListener("close",()=>{clearTimeout(timer1225);audio1225.pause();if(resume1225&&!treeActive&&!shinActive&&!minionActive)start();resume1225=false;renderEggs();});
+scene1225.addEventListener("close",()=>{clearTimeout(timer1225);clearTimeout(ghostTimer1225);ghost1225.classList.remove("appear");audio1225.pause();galleryAudio1225.pause();document.documentElement.classList.remove("secret1225-active");if(resume1225&&!treeActive&&!shinActive&&!minionActive)start();resume1225=false;renderEggs();});
