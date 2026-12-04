@@ -128,7 +128,7 @@ ${countdown(day)}`;
  if(memoryDay){const showGame=!memoryWon()||memoryViewGame;$("memory-game").hidden=!showGame;$("letter").hidden=showGame; if(showGame)drawMemory(); if(memoryWon()&&!memoryViewGame)markRead(4);}else $("memory-game").hidden=true;
  if(ready&&g&&day!==2&&day!==3&&day!==4&&(!special||letterOpen))markRead(day)
 }
-function showGift(day){letterOpen=false; $("envelope").classList.remove("unsealed"); $("envelope").setAttribute("aria-expanded","false"); current=day; if(day===3){starViewGame=!starWon();resetStarUI();} if(day===4){if(!memoryState.order.length)initMemory(true); memoryViewGame=!memoryWon();} fillGift(day); if(day===2&&available(2))drawPuzzle(); $("gift").showModal()}
+function showGift(day){if(day===25&&!progressState.firstVisit1225){open1225();return;}letterOpen=false; $("envelope").classList.remove("unsealed"); $("envelope").setAttribute("aria-expanded","false"); current=day; if(day===3){starViewGame=!starWon();resetStarUI();} if(day===4){if(!memoryState.order.length)initMemory(true); memoryViewGame=!memoryWon();} fillGift(day); if(day===2&&available(2))drawPuzzle(); $("gift").showModal()}
 $("envelope").onclick=()=>{if(current!==1||!available(1)||letterOpen)return;letterOpen=true;$("envelope").classList.add("unsealed");$("envelope").setAttribute("aria-expanded","true");fillGift(1);};
 $("close").onclick=$("done").onclick=()=>$("gift").close();$("gift").addEventListener("close",()=>{const wasGift=current!==null;stopStars();current=null;if(wasGift&&!minionActive)secretAttempt();});
 const ambient=$("ambient"), waveAudio=$("wave-audio");
@@ -445,3 +445,16 @@ for(const event of ["play","playing","pause","timeupdate","seeking","seeked","en
 skiesVideo.addEventListener("loadedmetadata",syncThemeVideo);skiesVideo.addEventListener("error",()=>{if(activeThemeId){themeFailed[activeThemeId]=true;skiesVideo.hidden=true;}});
 skiesEnabled.onchange=()=>{try{localStorage.setItem("am-theme-video",skiesEnabled.checked?"on":"off");}catch{}syncThemeVideo();};
 new MutationObserver(syncThemeVideo).observe($("calendar"),{attributes:true,attributeFilter:["hidden"]});document.addEventListener("visibilitychange",syncThemeVideo);setInterval(syncThemeVideo,500);syncThemeVideo();
+
+// V3.4.2: primera visita al regalo 25, incluso bloqueado.
+const scene1225=$("secret1225-scene");
+let resume1225=false;
+function open1225(){
+ if(scene1225.open)return;
+ progressState.firstVisit1225=true;
+ if(!localPreview)saveProgress();
+ resume1225=!media.paused;media.pause();
+ scene1225.showModal();
+}
+$("secret1225-exit").onclick=()=>scene1225.close();
+scene1225.addEventListener("close",()=>{if(resume1225&&!treeActive&&!shinActive&&!minionActive)start();resume1225=false;});

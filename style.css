@@ -195,3 +195,11 @@ body.ochame-theme .memory-card-back{background:#fff4f8;border-color:#f3bfd2}
 body.ochame-theme #memory-float{background:#be658d;border-color:#fff4f7;color:#fff9fc}
 body.ochame-theme .memory-actions button,body.ochame-theme #memory-replay-letter{background:#be658d}
 @media(max-width:650px){body.ochame-theme header h1{font-size:clamp(2rem,8vw,3.5rem)}}
+
+/* V3.4.2 — escena 1225 */
+#secret1225-scene{position:fixed;inset:0;margin:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;background:#000;overflow:hidden;box-shadow:none;color:#777;}
+#secret1225-scene::backdrop{background:#000}
+.red-point1225{position:absolute;left:46%;top:52%;width:4px;height:4px;border-radius:50%;background:#b82c43;box-shadow:0 0 5px 1px #9d183e80;animation:point1225 5s ease-in-out infinite alternate;pointer-events:none;}
+@keyframes point1225{0%{transform:translate(-3px,1px)}35%{transform:translate(4px,-3px)}70%{transform:translate(1px,4px)}100%{transform:translate(-4px,-2px)}}
+#secret1225-exit{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));right:18px;border:1px solid #444;background:#111;color:#aaa;border-radius:6px;padding:8px 12px;font-size:12px;}
+@media(prefers-reduced-motion:reduce){.red-point1225{animation:none}}
