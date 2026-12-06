@@ -244,3 +244,31 @@ html.secret1225-active,html.secret1225-active body{overflow:hidden!important;ove
 
 /* V3.6.1 */
 .globe-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);align-items:stretch;gap:6px}#globe-finish{grid-column:1/-1}#globe-shake{font-size:.96rem;padding:12px 5px}#globe-download,#globe-remove{overflow-wrap:anywhere;min-width:0}#globe-art.snow-flurry .globe-flake{opacity:.9;animation:globeFall 1.25s var(--delay) linear infinite}#globe-art.shaking{animation:globeShake .85s ease both}#globe-letter-image:not([hidden]){display:block;width:100%;height:auto;background:#211c35;margin:18px auto;border-radius:10px}#globe-replay:not([hidden]){display:block;margin:18px auto 4px;padding:11px 18px}@media(max-width:400px){#globe-remove,#globe-download{font-size:.72rem}#globe-shake{font-size:.83rem}}@media(prefers-reduced-motion:reduce){#globe-art.shaking,#globe-art.snow-flurry .globe-flake{animation:none!important}}
+
+/* V3.6.2 — From The Start: modernismo retro, crema, rojo y azul cobalto. */
+body.fromstart-theme{--cream:#fff6e6;--gold:#e5c17d;--wine:#183b77;background:linear-gradient(135deg,#183b77,#355b8c 45%,#b7a99a);color:#fff6e6}
+body.fromstart-theme:before{z-index:1;background:linear-gradient(180deg,#10264b86,#10264b40 45%,#10264b99);pointer-events:none}
+body.fromstart-theme main{z-index:2}body.fromstart-theme #snow{z-index:3}
+body.fromstart-theme .music{z-index:4;background:#17376e;color:#fff6e6;border-color:#e8d6b9}
+body.fromstart-theme header{text-shadow:0 2px 12px #12254f,0 1px 4px #14213d}
+body.fromstart-theme header h1{font-size:clamp(2rem,8vw,3.5rem)}
+body.fromstart-theme .tile{border-color:#f4e6d59c;transition:background .7s,color .7s,transform .2s;border-radius:9px}
+body.fromstart-theme .tile.red{background:#a31d2ceF;color:#fff6e6}
+body.fromstart-theme .tile.wine{background:#193b78ee;color:#fff6e6}
+body.fromstart-theme .tile.cream{background:#f5ecdcf2;color:#17396f}
+body.fromstart-theme .tile.green{background:#35656bed;color:#fff6e6}
+body.fromstart-theme .tile.gold{background:#e8bc70f2;color:#16366b}
+body.fromstart-theme .tile.gold:before{background:linear-gradient(90deg,transparent 44%,#ad263c99 44% 56%,transparent 56%),linear-gradient(0deg,transparent 44%,#ad263c99 44% 56%,transparent 56%)}
+body.fromstart-theme #player,body.fromstart-theme #hints-panel,body.fromstart-theme #ach-panel{background:#142e5aF2;color:#fff6e6;border-color:#e6d4b4}
+body.fromstart-theme #player button,body.fromstart-theme #hints-panel button,body.fromstart-theme #ach-panel button{background:#8e2637;color:#fff6e6;border-color:#cfaa98}
+body.fromstart-theme #player button.active,body.fromstart-theme #player button[aria-pressed=true]{background:#f4e6d2;color:#193b78;border-color:#fff6e6}
+body.fromstart-theme #player input{accent-color:#e7b96e}
+body.fromstart-theme #christmas-tree{background:#17396fdb;border-color:#e9d5b3}
+body.fromstart-theme #gift{background:#f7efe2;color:#233b60}
+body.fromstart-theme #gift .eyebrow{color:#9b2537}
+body.fromstart-theme #gift #done,body.fromstart-theme #gift-link{background:#a32132;color:#fff6e6}
+body.fromstart-theme #gift .special-letter{background:#fffaef;color:#26344d;border-color:#c7ad8e}
+body.fromstart-theme #close{color:#9b2537}
+body.fromstart-theme .fromstart-flake{color:#fff0d6;text-shadow:0 0 7px #a12435;font-size:16px}
+body.fromstart-theme .fromstart-flake:nth-child(3n){color:#f6a6a9}
+body.fromstart-theme .ach-card{background:#254b81}body.fromstart-theme #ornament-count{color:#fff6e6}
