@@ -99,6 +99,8 @@ function fillGift(day){
  const globeDay=ready&&day===6;
  $("globe-game").hidden=!(globeDay&&globeView);
  $("globe-replay").hidden=!(globeDay&&!globeView&&globeWon());
+ $("globe-letter-image").hidden=!(globeDay&&!globeView&&globeWon());
+ if(!$("globe-letter-image").hidden)globeLetterImage();
  $("maze-game").hidden=!(mazeDay&&mazeView);
  $("maze-replay").hidden=!(mazeDay&&!mazeView&&mazeWon());
  if(day3Letter)markRead(3);
@@ -529,7 +531,8 @@ for(const b of document.querySelectorAll('[data-maze-dir]')){const [dx,dy]=b.dat
 
 // V3.6.0 — bolita de nieve, edición libre con Pointer Events.
 const globeTypes={tree:['🎄','Árbol'],gift:['🎁','Regalo'],heart:['💗','Corazón'],house:['🏠','Casita'],snowman:['☃️','Muñeco'],light:['✨','Luces'],star:['⭐','Estrella'],candy:['🍬','Dulce']};
-const globePhrases=['ESO ES AMOOOR.','Qué lindota nuestra bolita.','Un poquito más de magia navideña.','TE AMITO MI COPITO DE NIEVE.','Va quedando preciosaaaa.','Nuestro pequeño mundito. ♡'];
+const globePhrases=['Se ve bien amor.','Está muy lindo amor.','Ponle unos corazoncitos.','Está bonito nuestro pequeño mundo amor.','Pongale más magia navideña.','Nuestra bolita amor.','Mi niña decoradora. ♡','Pongale un arbolito amor.'];
+const globeShakePhrases=['Mira como cae la nieve amor','Hiciste un gran trabajo amor ♡','Muy lindote está amor.'];
 const globeSVG=$('globe-art'), globeObjects=$('globe-objects'), globeAudio=$('globe-audio');
 let globeView=false,globeResume=false,globeSelected=null,globePending=null,globeDrag=null,globeMsgTimer,globeFinishTimer;
 let globeData=(!localPreview&&Array.isArray(progressState.globe6))?progressState.globe6.map(o=>({...o})): [{id:'a',type:'personA',x:146,y:196},{id:'m',type:'personM',x:174,y:196}];
@@ -552,8 +555,13 @@ globeSVG.addEventListener('pointerdown',e=>{if(e.button!==0)return;globeStartAud
 globeSVG.addEventListener('pointermove',e=>{if(!globeDrag?.id)return;const o=globeData.find(x=>x.id===globeDrag.id);if(o){Object.assign(o,globeClamp(globePoint(e)));globeDraw();}});
 for(const ev of ['pointerup','pointercancel'])globeSVG.addEventListener(ev,()=>{if(globeDrag?.id){globeDrag=null;globeSave();}});
 $('globe-remove').onclick=()=>{if(!globeSelected||['a','m'].includes(globeSelected))return;globeData=globeData.filter(o=>o.id!==globeSelected);globeSelected=null;globeSave();globeDraw();};
-function globeShake(){globeStartAudio();globeSVG.classList.remove('shaking');void globeSVG.getBoundingClientRect();globeSVG.classList.add('shaking');}
-$('globe-shake').onclick=()=>{globeShake();globeMessage('¡Qué bonito nuestro pequeño mundo! ♡');};
+let globeShakeTimer;
+function globeShake(){globeStartAudio();clearTimeout(globeShakeTimer);globeSVG.classList.remove('shaking','snow-flurry');void globeSVG.getBoundingClientRect();globeSVG.classList.add('shaking','snow-flurry');globeShakeTimer=setTimeout(()=>globeSVG.classList.remove('shaking','snow-flurry'),8500);}
+$('globe-shake').onclick=()=>{globeShake();globeMessage(globeShakePhrases[Math.floor(Math.random()*globeShakePhrases.length)]);};
+let globeImageKey='',globeImageURL='';
+function globeSnapshot(){const clone=globeSVG.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');clone.setAttribute('width','960');clone.setAttribute('height','900');clone.removeAttribute('class');clone.querySelectorAll('[stroke-dasharray]').forEach(e=>e.remove());clone.querySelectorAll('.globe-flake').forEach(e=>{e.removeAttribute('class');e.removeAttribute('style');e.setAttribute('opacity','.65');});return new Blob([new XMLSerializer().serializeToString(clone)],{type:'image/svg+xml;charset=utf-8'});}
+function globeLetterImage(){const key=JSON.stringify(globeData);if(key===globeImageKey&&globeImageURL)return;globeImageKey=key;if(globeImageURL)URL.revokeObjectURL(globeImageURL);globeImageURL=URL.createObjectURL(globeSnapshot());$('globe-letter-image').src=globeImageURL;}
+$('globe-download').onclick=async()=>{const url=URL.createObjectURL(globeSnapshot());try{const image=new Image();await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=url;});const canvas=document.createElement('canvas');canvas.width=960;canvas.height=900;const ctx=canvas.getContext('2d');ctx.fillStyle='#211c35';ctx.fillRect(0,0,960,900);ctx.drawImage(image,0,0,960,900);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('PNG');const png=URL.createObjectURL(blob);const a=document.createElement('a');a.href=png;a.download='Nuestra-bolita-A-M.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(png),30000);}catch{globeMessage('No se pudo guardar la imagen. Inténtalo otra vez.');}finally{URL.revokeObjectURL(url);}};
 $('globe-finish').onclick=()=>{if(globeFinishTimer)return;globeShake();globeMessage('Un pequeño mundo, lleno de recuerdos. ♡');$('globe-finish').disabled=true;globeFinishTimer=setTimeout(()=>{globeFinishTimer=null;$('globe-finish').disabled=false;progressState.globe6Won=true;globeSave();globeView=false;globeStopAudio();fillGift(6);},2000);};
 $('globe-replay').onclick=()=>{globeView=true;globeDraw();fillGift(6);};
 $('gift').addEventListener('close',()=>{clearTimeout(globeFinishTimer);globeFinishTimer=null;$('globe-finish').disabled=false;globeDrag=null;globeStopAudio();});
