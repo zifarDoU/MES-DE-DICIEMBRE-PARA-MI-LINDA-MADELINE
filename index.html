@@ -1,10 +1,18 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#340e19"><title>25 días · A+M</title><link rel="stylesheet" href="style.css?v=3701"><script defer src="script.js?v=3980"></script><style>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#340e19"><title>25 días · A+M</title><link rel="stylesheet" href="style.css?v=3981"><script defer src="script.js?v=3981"></script><style>
 body.lovergirl-theme{background:radial-gradient(ellipse at 25% 10%,#829485,#405b55 55%,#232125);color:#f0e8da}
 body.lovergirl-theme:before{background:linear-gradient(180deg,#17292355,#202a2470,#23212588);z-index:1;pointer-events:none}
-body.lovergirl-theme main{z-index:2}body.lovergirl-theme #snow{z-index:3}body.lovergirl-theme .music{z-index:4}
+body.lovergirl-theme main{position:relative;z-index:2}body.lovergirl-theme #snow{z-index:3;pointer-events:none}body.lovergirl-theme .music{z-index:4}
+body.lovergirl-theme #days{position:relative;z-index:2;display:grid;visibility:visible;opacity:1}
+body.lovergirl-theme #days .tile{visibility:visible;opacity:1;border-color:#d6c6a775}
+body.lovergirl-theme #days .tile.red{background:#79504e;color:#fff0df}
+body.lovergirl-theme #days .tile.wine{background:#344943;color:#fff0df}
+body.lovergirl-theme #days .tile.cream{background:#d9d6bf;color:#283e36}
+body.lovergirl-theme #days .tile.green{background:#708579;color:#fff8ed}
+body.lovergirl-theme #days .tile.gold{background:linear-gradient(135deg,#e4c896,#a77c48);color:#30251c}
+body.lovergirl-theme #days .tile.gold:before{background:linear-gradient(90deg,transparent 44%,#fff1d980 44% 56%,transparent 56%),linear-gradient(0deg,transparent 44%,#fff1d980 44% 56%,transparent 56%)}
 body.lovergirl-theme header{text-shadow:0 2px 10px #232125}
-body.lovergirl-theme #skies-video{object-fit:cover;inset:0;width:100%;height:100%;opacity:.82}
-body.lovergirl-theme #player,body.lovergirl-theme .day,body.lovergirl-theme #christmas-tree{background:rgba(33,47,43,.88);border-color:#b8b8a0;color:#f0e8da}
+body.lovergirl-theme #skies-video{position:fixed;z-index:0;pointer-events:none;object-fit:cover;inset:0;width:100%;height:100%;opacity:.82}
+body.lovergirl-theme #player,body.lovergirl-theme #christmas-tree{background:rgba(33,47,43,.88);border-color:#b8b8a0;color:#f0e8da}
 body.lovergirl-theme #player button,body.lovergirl-theme .music{background:#405a50;color:#f0e8da;border-color:#a69c7c}
 body.lovergirl-theme #player button.active,body.lovergirl-theme #player button[aria-pressed="true"]{background:#80623e;color:#fff4dc}
 body.lovergirl-theme #player input[type=range]{accent-color:#d5b681}
