@@ -40,11 +40,11 @@ dialog::backdrop{background:#100b204d}
 .lid{position:absolute;top:20px;left:50%;transform:translateX(-50%);width:200px;height:92px;padding:0;margin:0;background:transparent;border:0;border-radius:30px;z-index:6;cursor:grab;touch-action:none}
 .lid.dragging{cursor:grabbing}
 .lid:focus-visible{background:#ffffff12;border:2px solid #fff0c5;box-shadow:none}
-#glassFront{position:absolute;left:28px;top:98px;width:264px;height:256px;border-radius:40px 40px 54px 54px;border:2px solid rgba(243,215,239,.34);background:linear-gradient(110deg,rgba(255,255,255,.06),rgba(255,255,255,.02) 42%,rgba(231,193,236,.08));box-shadow:inset 0 0 18px rgba(255,255,255,.06),inset 0 -10px 24px rgba(231,174,202,.08);pointer-events:none;z-index:4;transition:opacity .65s ease,transform .95s cubic-bezier(.22,.7,.3,1),border-radius .95s cubic-bezier(.22,.7,.3,1),left .95s cubic-bezier(.22,.7,.3,1),top .95s cubic-bezier(.22,.7,.3,1),width .95s cubic-bezier(.22,.7,.3,1),height .95s cubic-bezier(.22,.7,.3,1)}
-#glassFront:before{content:'';position:absolute;left:15px;top:35px;width:7px;height:125px;border-radius:7px;background:rgba(255,255,255,.55)}
-#glassFront:after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,0) 45%,rgba(255,255,255,.03));opacity:.8}
-.overhead #glassFront{left:34px;top:98px;width:252px;height:252px;border-radius:50%;border-width:8px;background:radial-gradient(circle at 50% 52%,rgba(255,255,255,.02),rgba(255,255,255,.07));box-shadow:inset 0 0 0 7px rgba(242,214,229,.08),inset 0 0 28px rgba(32,16,43,.5)}
-.overhead #glassFront:before{left:33px;top:38px;height:95px;transform:rotate(20deg);opacity:.55}
+#glassFront{position:absolute;left:28px;top:98px;width:264px;height:256px;border-radius:40px 40px 54px 54px;border:1.6px solid rgba(243,215,239,.26);background:none;box-shadow:none;opacity:.72;pointer-events:none;z-index:4;transition:opacity .45s ease,transform .95s cubic-bezier(.22,.7,.3,1),border-radius .95s cubic-bezier(.22,.7,.3,1),left .95s cubic-bezier(.22,.7,.3,1),top .95s cubic-bezier(.22,.7,.3,1),width .95s cubic-bezier(.22,.7,.3,1),height .95s cubic-bezier(.22,.7,.3,1)}
+#glassFront:before{content:'';position:absolute;left:15px;top:35px;width:6px;height:125px;border-radius:7px;background:rgba(255,255,255,.38)}
+#glassFront:after{content:none}
+.overhead #glassFront{left:34px;top:98px;width:252px;height:252px;border-radius:50%;border-width:0;background:none;box-shadow:none;opacity:0}
+.overhead #glassFront:before{opacity:0}
 .hint.drag-ready{color:#f8d4e5}
 #options:not([hidden]){animation:appear .45s ease-out}
 .flying{position:fixed!important;z-index:100;width:60px;height:44px;pointer-events:none;animation:takepaper .72s cubic-bezier(.2,.7,.25,1) forwards;visibility:visible!important}

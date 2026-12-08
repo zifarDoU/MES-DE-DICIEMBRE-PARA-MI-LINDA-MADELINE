@@ -35,26 +35,26 @@ function renderScene(){
  wall(92,216,88,228,'#e2bbdd2d','#ecc8df95',1.9);
  ellipse(118,18,'#ffecff12','#f4d7eeaa',2);
  ellipse(88,228,'#ffeef809','#f4d7eeaa',2);
- ellipse(92,216,'#eed0ec0d','#f2cde8a0',1.8);
- for(let k=0;k<3;k++)ellipse(90,220+k*4,null,'#f2cbe883',1);
+ ellipse(92,216,'#eed0ec0a','#f2cde870',1.2);
+ ellipse(90,220,null,'#f2cbe86c',1);
  // lid cylinder, always full and uncropped
- const dx=slide*96, dz=-slide*66, y=228+lift;
+ const lidRadius=100-24*slide, dx=slide*80, dz=-slide*24, y=228+lift;
  ctx.save();ctx.globalAlpha=1-.18*Math.min(1,slide);
- wall(100,y,100,y+22,'#c48d9e','#f3c6ca',1.8,dx,dz);
+ wall(lidRadius,y,lidRadius,y+22,'#c48d9e','#f3c6ca',1.8,dx,dz);
  for(let k=0;k<28;k++){
    const t=(k/28)*Math.PI*2 + twist;
-   const x=dx+100*Math.cos(t), z=dz+100*Math.sin(t);
+   const x=dx+lidRadius*Math.cos(t), z=dz+lidRadius*Math.sin(t);
    if(z<0) continue; // front-facing ribs only
    const p1=P(x,y+1,z), p2=P(x,y+21,z);
    ctx.beginPath(); ctx.moveTo(...p1); ctx.lineTo(...p2);
    ctx.strokeStyle=k%2===0?'#f7cbd7':'#dea7b7'; ctx.lineWidth=2.1; ctx.stroke();
  }
- ellipse(100,y,'#e6b4c2','#f4cfda',2,dx,dz);
- ellipse(100,y+22,'#d79fb0','#f4cfda',2,dx,dz);
- let marker=P(dx+66*Math.cos(twist),y+11,dz+66*Math.sin(twist));ctx.fillStyle='#fff0e5';ctx.beginPath();ctx.arc(...marker,3.4,0,Math.PI*2);ctx.fill();
+ ellipse(lidRadius,y,'#e6b4c2','#f4cfda',2,dx,dz);
+ ellipse(lidRadius,y+22,'#d79fb0','#f4cfda',2,dx,dz);
+ let marker=P(dx+(lidRadius-26)*Math.cos(twist),y+11,dz+(lidRadius-26)*Math.sin(twist));ctx.fillStyle='#fff0e5';ctx.beginPath();ctx.arc(...marker,3.4,0,Math.PI*2);ctx.fill();
  ctx.restore();
  // glass glow on top opening, helps papers feel inside
- if(phase<.92){ellipse(86,228,'#ffffff06','#fff2',1.2)}
+ if(phase<.45){ellipse(86,228,'#ffffff05','#fff1',1)}
  // reposition papers according to phase
  document.querySelectorAll('.paper[data-note]').forEach((b,i)=>{
    const pos=paperPos[i], tar=topPositions[i], t=phase;
