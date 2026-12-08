@@ -1,4 +1,4 @@
-const $=id=>document.getElementById(id), preview=(location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname))&&new URLSearchParams(location.search).get('preview')==='8', unlock=Date.parse('2026-12-08T15:50:00-05:00'), key='am-jar8-'+(preview?'preview':'live')+'-v2';
+const $=id=>document.getElementById(id), preview=(location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname))&&new URLSearchParams(location.search).get('preview')==='8', unlock=Date.parse('2026-12-08T12:40:00-05:00'), key='am-jar8-'+(preview?'preview':'live')+'-v2';
 let seen=[];try{let a=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(a))seen=[...new Set(a.filter(n=>Number.isInteger(n)&&n>=0&&n<NOTES.length))]}catch{}
 const send=action=>{if(parent!==window)parent.postMessage({channel:'am-jar8',action},'*')};
 function ready(){return preview||Date.now()>=unlock}

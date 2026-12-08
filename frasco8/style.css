@@ -49,3 +49,11 @@ dialog::backdrop{background:#100b204d}
 #jarScene{left:50%;width:100vw;max-width:none;transform:translateX(-50%);height:100%;top:0;bottom:auto}
 .flying{background:var(--paper);color:#654254;border:1px solid #fff6;border-radius:5px;padding:0;font-size:23px;box-shadow:2px 4px 7px #23122b55}
 body{overflow-x:hidden}
+
+/* Ambiente final: suave, detrás de la interacción. */
+.jar-wrap::before{content:'';position:absolute;inset:0 -12%;z-index:0;pointer-events:none;background:radial-gradient(ellipse,rgba(244,163,207,.19),transparent 68%);animation:jarGlow 9s ease-in-out infinite alternate}
+.snow i{animation:float var(--duration) var(--delay) infinite ease-in-out;text-shadow:0 0 8px #f9c6e866}
+.snow i:nth-child(7n+1){color:#ffc1d8;opacity:.22;animation-name:heartDrift}
+@keyframes heartDrift{0%,100%{transform:translate(0,8px);opacity:.08}50%{transform:translate(14px,-30px);opacity:.38}}
+@keyframes jarGlow{from{opacity:.55;transform:scale(.94)}to{opacity:1;transform:scale(1.07)}}
+@media(prefers-reduced-motion:reduce){.jar-wrap::before,.snow i{animation:none!important}}
