@@ -193,7 +193,8 @@ function spawnParticle(initial=false){
  const marshTheme=document.body.classList.contains("marshmallow-theme");
  const ochameTheme=document.body.classList.contains("ochame-theme");
  const startTheme=document.body.classList.contains("fromstart-theme");
- const themed=skiesTheme||marshTheme||ochameTheme||startTheme;
+ const loverTheme=document.body.classList.contains("lovergirl-theme");
+ const themed=skiesTheme||marshTheme||ochameTheme||startTheme||loverTheme;
  const r=Math.random(), kind=themed?null:r<.75?null:r<.83?"shin":r<.91?"minion":r<.96?"teto":"photo";
  const options=kind?stickerSets[kind].filter(src=>loaded.has(src)):[];
  const special=!$("calendar").hidden&&options.length&&snow.querySelectorAll(".special-flake").length<(mobile?2:3)&&!(kind==="photo"&&snow.querySelector(".photo-flake"));
@@ -203,6 +204,7 @@ function spawnParticle(initial=false){
  if(special){f.src=options[Math.floor(Math.random()*options.length)];f.alt="";f.style.width=(35+Math.random()*(mobile?15:30))+"px";f.style.setProperty("--turn",(Math.random()*70-35)+"deg");f.onerror=()=>f.remove();}
  else if(skiesTheme){f.classList.add("skies-flake");f.textContent=["♥","✦","☁","✧"][Math.floor(Math.random()*4)];}
  else if(marshTheme){f.classList.add("marsh-flake");f.textContent=["♡","☁","✦","✿"][Math.floor(Math.random()*4)];}
+ else if(loverTheme){f.textContent=["♡","♥","✦"][Math.floor(Math.random()*3)];f.style.color=["#e7d8c1","#d5b681","#b8c2b0"][Math.floor(Math.random()*3)];}
  else if(startTheme){f.classList.add("fromstart-flake");f.textContent=["♥","✦","♪","♡"][Math.floor(Math.random()*4)];}
  else if(ochameTheme){f.classList.add("ochame-flake");f.textContent=["♪","♡","✦","♫"][Math.floor(Math.random()*4)];}
  else f.textContent=Math.random()<.17?"✧":"•";
@@ -422,6 +424,7 @@ $("minion-to-letter").onclick=showMinionReward;$("minion-return").onclick=()=>$(
 // V3.4.1: video temático por canción (Skies + Marshmallow + Ochame).
 const skiesVideo=$("skies-video"), skiesEnabled=$("skies-enabled");
 const themeLibrary={
+ lovergirl:{id:"lovergirl",trackFile:"15.mp3",bodyClass:"lovergirl-theme",video:"assets/videos/lover-girl-theme.mp4?v=3980"},
  fromstart:{id:"fromstart",trackFile:"07.mp3",bodyClass:"fromstart-theme",video:"assets/videos/from-the-start-theme.mp4"},
  skies:{id:"skies",trackFile:"21.mp3",bodyClass:"skies-theme",video:"assets/videos/skies-forever-blue-theme.mp4",texts:[[".eyebrow","BAJO EL MISMO CIELO"],["h1","Mi cielo siempre será azul contigo"],[".intro","Sin importar dónde estemos, siempre compartiremos el mismo cielo. ♡"],["footer","En cualquier universo, A+M ♥"]]},
  marshmallow:{id:"marshmallow",trackFile:"18.mp3",bodyClass:"marshmallow-theme",video:"assets/videos/marshmallow-theme.mp4",texts:[[".eyebrow","UN DICIEMBRE MÁS DULCE"],["h1","Eres el dulce que nunca dejaría de comer <3"],[".intro","Un poquito de dulce no viene mal amor, hay muchos detallitos para ti. ♡"],["footer","Hecho especialmente para ti mi Madelinda ♥"]]},
@@ -455,9 +458,9 @@ function syncThemeVideo(){
  skiesVideo.hidden=!show;
  if(!show){skiesVideo.pause();return;}
  if(skiesVideo.getAttribute("src")!==theme.video)skiesVideo.src=theme.video;
- skiesVideo.muted=true;skiesVideo.loop=false; // solo acompaña la canción mientras ella esté sonando
- if(skiesVideo.readyState>=1){const limit=Number.isFinite(skiesVideo.duration)&&skiesVideo.duration>0?Math.max(0,skiesVideo.duration-.05):Infinity;const target=Math.min(media.currentTime,limit);if(Number.isFinite(target)&&Math.abs(skiesVideo.currentTime-target)>.3)skiesVideo.currentTime=target;}
- if(media.paused||media.ended||treeActive||shinActive||minionActive||starPlaying||document.hidden||(Number.isFinite(skiesVideo.duration)&&media.currentTime>=skiesVideo.duration)){skiesVideo.pause();}
+ skiesVideo.muted=true;skiesVideo.loop=nextId==="lovergirl"; // solo acompaña la canción mientras ella esté sonando
+ if(skiesVideo.readyState>=1){const limit=Number.isFinite(skiesVideo.duration)&&skiesVideo.duration>0?Math.max(0,skiesVideo.duration-.05):Infinity;const target=skiesVideo.loop&&Number.isFinite(skiesVideo.duration)&&skiesVideo.duration>0?media.currentTime%skiesVideo.duration:Math.min(media.currentTime,limit);if(Number.isFinite(target)&&Math.abs(skiesVideo.currentTime-target)>.3)skiesVideo.currentTime=target;}
+ if(media.paused||media.ended||treeActive||shinActive||minionActive||starPlaying||document.hidden||(!skiesVideo.loop&&Number.isFinite(skiesVideo.duration)&&media.currentTime>=skiesVideo.duration)){skiesVideo.pause();}
  else if(skiesVideo.paused)skiesVideo.play().catch(()=>{});
 }
 for(const event of ["play","playing","pause","timeupdate","seeking","seeked","ended","loadedmetadata","emptied","ratechange"])media.addEventListener(event,syncThemeVideo);
