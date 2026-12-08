@@ -9,73 +9,59 @@ let opened=false,busy=false,dragging=false,pointerId=null,dragStartX=0,dragProgr
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wrap=$('jarWrap');
 const canvas=$('jarScene'), ctx=canvas.getContext('2d');
-const paperPos=[[-58,70,-15],[30,69,18],[-16,108,8],[64,108,-6],[-60,150,10],[18,151,-18],[58,26,-10],[-10,27,26]];
+const paperPos=[[-45,52,-40],[35,48,-42],[-6,93,-4],[56,86,13],[-58,122,8],[19,130,40],[2,42,65],[-42,78,48]];
 const topPositions=[[-54,-26],[31,-26],[-12,-66],[68,-2],[-63,39],[26,40],[7,77],[-8,8]];
 const lidEl=$('lid');
 const ease=t=>t*t*(3-2*t);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function renderScene(){
  const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;
- const d=Math.min(devicePixelRatio||1,2);
- if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)}
- ctx.setTransform(d*w/320,0,0,d*h/388,0,0);ctx.clearRect(0,0,320,388);
- const a=angle,s=Math.sin(a),co=Math.cos(a),zoom=1+.05*phase;
- const centerX=160,centerY=226;
- const P=(x,y,z)=>[centerX+zoom*x,centerY+zoom*((115-y)*co+z*s)];
- const ring=(r,y,dx=0,dz=0)=>Array.from({length:81},(_,i)=>{let t=i*Math.PI/40;return P(dx+r*Math.cos(t),y,dz+r*Math.sin(t))});
- const path=(pts,fill,stroke,lw=1)=>{ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}};
- const wall=(r1,y1,r2,y2,fill,stroke,lw=1,dx=0,dz=0)=>{let pts=[];for(let i=0;i<=40;i++){let t=i*Math.PI/40;pts.push(P(dx+r2*Math.cos(t),y2,dz+r2*Math.sin(t)))}for(let i=40;i>=0;i--){let t=i*Math.PI/40;pts.push(P(dx+r1*Math.cos(t),y1,dz+r1*Math.sin(t)))}path(pts,fill,stroke,lw)};
- const ellipse=(r,y,fill,stroke,lw=1,dx=0,dz=0)=>path(ring(r,y,dx,dz),fill,stroke,lw);
- // soft base shadow
- ellipse(118,4,'#38243c75',null,0);
- ellipse(106,7,'#24142930',null,0);
- // jar body with connected neck
- wall(118,18,118,186,'#d8b3d523','#ecc8df88',1.9);
- wall(118,186,92,216,'#e2bbdd2d','#ecc8df95',1.9);
- wall(92,216,88,228,'#e2bbdd2d','#ecc8df95',1.9);
- ellipse(118,18,'#ffecff12','#f4d7eeaa',2);
- ellipse(88,228,'#ffeef809','#f4d7eeaa',2);
- ellipse(92,216,'#eed0ec0a','#f2cde870',1.2);
- ellipse(90,220,null,'#f2cbe86c',1);
- // lid cylinder, always full and uncropped
- const lidRadius=100-24*slide, dx=slide*80, dz=-slide*24, y=228+lift;
- ctx.save();ctx.globalAlpha=1-.18*Math.min(1,slide);
- wall(lidRadius,y,lidRadius,y+22,'#c48d9e','#f3c6ca',1.8,dx,dz);
- for(let k=0;k<28;k++){
-   const t=(k/28)*Math.PI*2 + twist;
-   const x=dx+lidRadius*Math.cos(t), z=dz+lidRadius*Math.sin(t);
-   if(z<0) continue; // front-facing ribs only
-   const p1=P(x,y+1,z), p2=P(x,y+21,z);
-   ctx.beginPath(); ctx.moveTo(...p1); ctx.lineTo(...p2);
-   ctx.strokeStyle=k%2===0?'#f7cbd7':'#dea7b7'; ctx.lineWidth=2.1; ctx.stroke();
+ const cw=canvas.clientWidth,d=Math.min(devicePixelRatio||1,2), scale=w/320;
+ if(canvas.width!==Math.round(cw*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(cw*d);canvas.height=Math.round(h*d)}
+ ctx.setTransform(d*scale,0,0,d*scale,d*(cw-w)/2,0);ctx.clearRect(-(cw-w)/2/scale,0,cw/scale,388);
+ const a=angle,s=Math.sin(a),co=Math.cos(a);
+ const P=(x,y,z)=>[160+x,226+(115-y)*co+z*s];
+ const arc=(r,y,start=0,end=2*Math.PI,dx=0,dz=0)=>Array.from({length:65},(_,i)=>{const t=start+(end-start)*i/64;return P(dx+r*Math.cos(t),y,dz+r*Math.sin(t))});
+ const path=(pts,fill,stroke,lw=1,closed=true)=>{ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));if(closed)ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}};
+ const ellipse=(r,y,fill,stroke,lw=1,dx=0,dz=0)=>path(arc(r,y,0,2*Math.PI,dx,dz),fill,stroke,lw);
+ // A single continuous silhouette, with no separate CSS glass shell.
+ const profile=[[110,18],[118,28],[118,177],[114,187],[91,210],[89,228]];
+ const silhouette=profile.map(([r,y])=>P(-r,y,0)).concat(arc(89,228,Math.PI,0),profile.slice().reverse().map(([r,y])=>P(r,y,0)),arc(110,18,0,Math.PI));
+ if(phase<.999){ctx.globalAlpha=1-phase;path(silhouette,'#d8b3d525','#eac7dfaa',1.6);ctx.globalAlpha=1;}
+ // The same vessel's base and mouth rotate with the camera.
+ ellipse(110,18,'#b98ab51a','#ecc8df66',1.4);
+ if(phase>.01){ctx.globalAlpha=phase;ellipse(118,177,'#cda6ca18','#e8c4df99',1.7);ctx.globalAlpha=1;}
+ ellipse(89,228,'#ffffff06','#f1d1e6bb',1.8);
+ if(phase<.75){ctx.globalAlpha=1-phase;ellipse(91,216,null,'#eac7df77',1);ctx.globalAlpha=1;}
+ // Lid travels beyond the actual viewport before the camera rotates.
+ if(slide<1){
+ const dx=slide*(cw/scale/2+125),y=228+lift,r=98;
+ const front=arc(r,y+22,0,Math.PI,dx).concat(arc(r,y,Math.PI,0,dx));
+ path(front,'#c48d9e','#f3c6ca',1.5);
+ for(let k=0;k<30;k++){const t=k*Math.PI*2/30+twist;if(Math.sin(t)<0)continue;const x=dx+r*Math.cos(t),z=r*Math.sin(t);path([P(x,y+2,z),P(x,y+20,z)],null,k%3===0?'#fff0e0':'#e6b0c2',2,false);}
+ ellipse(r,y+22,'#dba8b9','#f4cfda',1.6,dx);
+ const marker=P(dx+72*Math.cos(twist),y+22,72*Math.sin(twist));ctx.fillStyle='#fff4e8';ctx.beginPath();ctx.arc(...marker,3,0,Math.PI*2);ctx.fill();
  }
- ellipse(lidRadius,y,'#e6b4c2','#f4cfda',2,dx,dz);
- ellipse(lidRadius,y+22,'#d79fb0','#f4cfda',2,dx,dz);
- let marker=P(dx+(lidRadius-26)*Math.cos(twist),y+11,dz+(lidRadius-26)*Math.sin(twist));ctx.fillStyle='#fff0e5';ctx.beginPath();ctx.arc(...marker,3.4,0,Math.PI*2);ctx.fill();
- ctx.restore();
- // glass glow on top opening, helps papers feel inside
- if(phase<.45){ellipse(86,228,'#ffffff05','#fff1',1)}
- // reposition papers according to phase
+ // Fixed 3D locations: no interpolation to an unrelated arrangement.
  document.querySelectorAll('.paper[data-note]').forEach((b,i)=>{
-   const pos=paperPos[i], tar=topPositions[i], t=phase;
-   const q=P(pos[0]*(1-t)+tar[0]*t,pos[1]*(1-t)+44*t,pos[2]*(1-t)+tar[1]*t);
-   b.style.left=q[0]+'px';
-   b.style.top=q[1]+'px';
-   b.style.zIndex=(t>.55?4:Math.round(10+(90-(pos[2]))));
-   const rot=Number(([-18,14,-8,22,9,-22,12,-5][i]) + t*3).toFixed(2)+'deg';
-   b.style.setProperty('--angle',rot);
+ const pos=paperPos[i],q=P(...pos);
+ b.style.left=(q[0]/320*100)+'%';b.style.top=(q[1]/388*100)+'%';
+ b.style.width=(54*scale)+'px';b.style.height=(38*scale)+'px';
+ b.style.fontSize=(21*scale)+'px';b.style.zIndex=String(100+Math.round(pos[2]));
+ b.style.setProperty('--angle',[-18,14,-8,22,9,-22,12,-5][i]+'deg');
+ b.style.transform=`translate(-50%,-50%) rotate(${[-18,14,-8,22,9,-22,12,-5][i]}deg) scaleY(${.90+.10*Math.cos(a)})`;
  });
- wrap.classList.toggle('overhead',phase>.58);
  const hint=$('hint');
  if(!opened && !busy && !dragging) hint.classList.add('drag-ready'); else hint.classList.remove('drag-ready');
 }
 function animate(ms,step){return new Promise(resolve=>{if(reduced){step(1);renderScene();resolve();return}let begin;function frame(t){begin??=t;let p=Math.min(1,(t-begin)/ms);step(p);renderScene();if(p<1)requestAnimationFrame(frame);else resolve()}requestAnimationFrame(frame)})}
 async function finishOpen(){
- busy=true; dragging=false; lidEl.classList.remove('dragging'); lidEl.disabled=true;
+ busy=true; dragging=false; lidEl.classList.remove('dragging'); lidEl.disabled=true;lidEl.hidden=true;
  $('hint').textContent='Desenroscando el frasquito…';
  const startP=dragProgress, startTw=twist, startLift=lift;
  await animate(550,t=>{const p=ease(t);dragProgress=startP+(1-startP)*p;twist=startTw+(Math.PI*4-startTw)*p;lift=startLift+(18-startLift)*p});
- await animate(650,t=>{const p=ease(t);lift=18+44*p;slide=p});
+ await animate(250,t=>{lift=18+14*ease(t)});
+ await animate(850,t=>{slide=ease(t)});
  $('hint').textContent='Mirando dentro del frasquito…';
  await animate(1050,t=>{const p=ease(t);phase=p;angle=.12+(Math.PI/2-.12)*p});
  opened=true;busy=false;wrap.classList.add('opened');$('options').hidden=false;$('hint').textContent='Ahora sí, toca un papelito dentro del frasco o elige uno abajo.';document.querySelectorAll('.paper').forEach(b=>b.disabled=false);renderScene();
@@ -104,17 +90,17 @@ function onPointerUp(e){
  if(!dragging||e.pointerId!==pointerId) return;
  try{lidEl.releasePointerCapture(pointerId)}catch{}
  pointerId=null;
- if(dragProgress>.82) finishOpen(); else resetLid();
+ if(e.type!=='pointercancel' && dragProgress>.82) finishOpen(); else resetLid();
  }
  lidEl.addEventListener('pointerdown',onPointerDown);
  lidEl.addEventListener('pointermove',onPointerMove);
  lidEl.addEventListener('pointerup',onPointerUp);
  lidEl.addEventListener('pointercancel',onPointerUp);
- lidEl.addEventListener('click',e=>{if(reduced && !opened && !busy){e.preventDefault();dragProgress=1;twist=Math.PI*2.75;lift=16;finishOpen();}});
+ lidEl.addEventListener('click',e=>{if((reduced || e.detail===0) && !opened && !busy){e.preventDefault();dragProgress=1;twist=Math.PI*2.75;lift=16;finishOpen();}});
 function openNote(i){
  if(!opened||busy||!ready()||$('note').open)return;
  busy=true; const b=document.querySelector('.paper[data-note="'+i+'"]');
- const r=b.getBoundingClientRect(); const copy=b.cloneNode(true); copy.removeAttribute('data-note');copy.disabled=true;copy.className='paper flying';copy.style.left=r.left+r.width/2+'px';copy.style.top=r.top+r.height/2+'px';copy.style.setProperty('--dx',innerWidth/2-r.left-r.width/2+'px');copy.style.setProperty('--dy',innerHeight/2-r.top-r.height/2+'px');document.body.append(copy);b.style.visibility='hidden';
+ const r=b.getBoundingClientRect(); const copy=b.cloneNode(true); copy.removeAttribute('data-note');copy.disabled=true;copy.className='paper flying';copy.style.transform='';copy.style.left=r.left+r.width/2+'px';copy.style.top=r.top+r.height/2+'px';copy.style.setProperty('--dx',innerWidth/2-r.left-r.width/2+'px');copy.style.setProperty('--dy',innerHeight/2-r.top-r.height/2+'px');document.body.append(copy);b.style.visibility='hidden';
  setTimeout(()=>{copy.remove();b.style.visibility='';busy=false;showNote(i);},reduced?0:720);
 }
 function showNote(i){if(!ready())return;const n=NOTES[i];if(!seen.includes(i)){seen.push(i);try{localStorage.setItem(key,JSON.stringify(seen))}catch{}}paint();send('read');$('title').textContent=n.title;$('message').textContent=n.text;$('symbol').textContent=n.icon;$('note').style.setProperty('--note',n.color);if(!$('note').open)$('note').showModal();}
