@@ -1,0 +1,1 @@
+(()=>{if(new URLSearchParams(location.search).get('deltamade')!=='1')return;const original=showGift;showGift=function(day){if(day===25){media.pause();location.assign('https://zifardou.github.io/DELTAMADE/');return;}return original(day);};})();

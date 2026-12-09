@@ -50,7 +50,7 @@ function saveProgress(){try{localStorage.setItem(progressKey,JSON.stringify(prog
 function giftVersion(day){return gifts[day]?.version??1;}
 function isUpdated(day){return !!gifts[day]&&(progressState.readVersions[day]??0)>0&&progressState.readVersions[day]<giftVersion(day);}
 function markRead(day){if(!available(day)||!gifts[day])return;if(progressState.readVersions[day]===giftVersion(day))return;progressState.readVersions[day]=giftVersion(day);if(!opened.includes(day))opened.push(day);if(!localPreview)saveProgress();else if(typeof achReady!=="undefined"&&achReady)checkAchievements();render();}
-function unlockAt(day){if(day===8)return Date.parse("2026-12-08T12:40:00-05:00");if(day===5)return new Date(`${YEAR}-12-${String(day).padStart(2,"0")}T00:10:00-05:00`).getTime();return new Date(`${YEAR}-12-${String(day).padStart(2,"0")}T00:00:00-05:00`).getTime()}
+function unlockAt(day){if(day===9)return Date.parse("2026-12-09T12:30:00-05:00");if(day===8)return Date.parse("2026-12-08T12:40:00-05:00");if(day===5)return new Date(`${YEAR}-12-${String(day).padStart(2,"0")}T00:10:00-05:00`).getTime();return new Date(`${YEAR}-12-${String(day).padStart(2,"0")}T00:00:00-05:00`).getTime()}
 const localPreview=(location.protocol==="file:"||["localhost","127.0.0.1","[::1]"].includes(location.hostname))&&["1","2","3","4","5","6","7","8"].includes(new URLSearchParams(location.search).get("preview"));
 if(!localPreview)saveProgress();
 function available(day){return (localPreview&&day<=Number(new URLSearchParams(location.search).get("preview")))||Date.now()>=unlockAt(day)}
