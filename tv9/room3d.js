@@ -23,6 +23,13 @@ let transition = 0;
 let noiseUntil = 0;
 let noiseTick = 0;
 let videoVisible = false;
+const barNoise=document.createElement('canvas');barNoise.id='barNoise';barNoise.width=320;barNoise.height=240;const barCtx=barNoise.getContext('2d');const barPixels=barCtx.createImageData(320,240);let barTick=0;
+function paintBars(t){
+ const w=320,h=240,d=barPixels.data; const ratio=video.videoWidth/video.videoHeight; const aspect=video.clientWidth/video.clientHeight;
+ const iw=ratio>aspect?w:w*ratio/aspect,ih=ratio>aspect?h*aspect/ratio:h;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){let i=(y*w+x)*4;let v=35+Math.random()*75+(y%3===0?-9:0)+5*Math.sin(y*.2+t*.008);d[i]=v;d[i+1]=v;d[i+2]=v;d[i+3]=(x<(w-iw)/2||x>=(w+iw)/2||y<(h-ih)/2||y>=(h+ih)/2)?255:0;}
+ barCtx.putImageData(barPixels,0,0);
+}
 
 const reducedFX = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const status = (msg) => { $('status').textContent = msg; };
@@ -30,7 +37,7 @@ const send = (action) => { if (parent !== window) parent.postMessage({ channel: 
 
 function texture(map) {
   videoVisible = videoTexture !== undefined && map === videoTexture && !!renderer && on;
-  video.style.display = videoVisible ? 'block' : 'none';
+  video.style.display = videoVisible ? 'block' : 'none';barNoise.style.display='none';
   if (screenMaterial) {
     screenMaterial.map = videoVisible ? offTexture : map;
     screenMaterial.needsUpdate = true;
@@ -347,28 +354,24 @@ async function init() {
     box(0.49, 0.43, 0.08, x, 0.22, z, mat(0xffe0a0));
   }
 
-  // Decoraciones de pared.
-  const frameMat = mat(0x7e4f37);
-  const art1 = plane(0.72, 0.5, -4.55, 3.95, -3.92, new T.MeshBasicMaterial({ color: 0xb75b52 }));
-  art1.rotation.y = Math.PI / 2;
-  const art1Frame = box(0.08, 0.62, 0.84, -5.38, 3.95, -3.92, frameMat);
-  art1Frame.rotation.y = Math.PI / 2;
-  const art2 = plane(0.55, 0.42, -4.55, 2.95, -2.9, new T.MeshBasicMaterial({ color: 0xd8b57b }));
-  art2.rotation.y = Math.PI / 2;
-  const art2Frame = box(0.08, 0.54, 0.67, -5.38, 2.95, -2.9, frameMat);
-  art2Frame.rotation.y = Math.PI / 2;
-  const sign = box(1.15, 0.28, 0.05, 0.25, 5.05, -4.48, mat(0x6e3d2e));
-  const signFace = plane(1.02, 0.16, 0.25, 5.05, -4.37, new T.MeshBasicMaterial({ color: 0xedd0aa }));
-  signFace.rotation.x = 0;
-  signFace.rotation.y = 0;
-  const wreath = mesh(new T.TorusGeometry(0.34, 0.12, 12, 28), new T.MeshStandardMaterial({ color: 0x1f5a39, roughness: 0.9 }), 3.75, 3.55, -3.76);
-  wreath.rotation.x = Math.PI / 2;
-  for (let i = 0; i < 6; i++) {
-    const a = i / 6 * Math.PI * 2;
-    ball(0.05, 3.75 + Math.cos(a) * 0.3, 3.55 + Math.sin(a) * 0.18, -3.71, new T.MeshStandardMaterial({ color: i % 2 ? 0xd64242 : 0xffd26a, emissive: i % 2 ? 0x8f1c1c : 0xbb7a1a, emissiveIntensity: 0.8 }));
+  // Adornos colocados directamente sobre las paredes laterales.
+  function wallArt(side,z,y,w,h,kind){
+    const c=document.createElement('canvas');c.width=256;c.height=192;const q=c.getContext('2d');q.fillStyle='#d8bd91';q.fillRect(0,0,256,192);q.fillStyle='#f0d9ae';q.fillRect(12,12,232,168);q.textAlign='center';q.fillStyle='#773d35';
+    if(kind==='heart'){q.font='76px Georgia';q.fillText('♡',128,100);q.font='28px Georgia';q.fillText('A + M',128,145);}
+    else if(kind==='tree'){q.fillStyle='#315b43';for(let j=0;j<3;j++){q.beginPath();q.moveTo(128,24+j*35);q.lineTo(65+j*-9,85+j*35);q.lineTo(191+j*9,85+j*35);q.fill();}q.fillStyle='#a04c37';q.fillRect(119,154,18,15);q.fillStyle='#cf9b40';q.font='30px Georgia';q.fillText('✦',128,39);}
+    else {q.fillStyle='#435d65';q.fillRect(20,20,216,152);q.fillStyle='#e5d8b8';q.beginPath();q.arc(175,52,20,0,Math.PI*2);q.fill();q.fillStyle='#7c9194';q.beginPath();q.moveTo(20,172);q.lineTo(100,65);q.lineTo(164,143);q.lineTo(207,94);q.lineTo(236,172);q.fill();}
+    const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
+    box(.10,h+.15,w+.15,side*5.34,y,z,wood);
+    const art=plane(w,h,side*5.27,y,z,new T.MeshBasicMaterial({map:tex}));art.rotation.y=-side*Math.PI/2;
   }
-  for (const x of [3.32, 3.75, 4.18]) box(0.22, 0.42, 0.07, x, 1.92, -3.63, x === 3.75 ? mat(0xc94d63) : mat(0xb85134));
-
+  wallArt(-1,-1.35,3.75,1.35,1.03,'heart');wallArt(-1,.25,3.05,.95,.78,'tree');wallArt(-1,-2.95,3.0,.85,.68,'snow');
+  wallArt(1,-2.65,3.85,1.25,.95,'snow');wallArt(1,-.95,3.15,1.05,.82,'tree');
+  // repisas laterales con libros y adornos
+  for(const side of [-1,1]){const z=side===-1?-.65:-1.5;box(.48,.11,1.65,side*5.15,2.02,z,wood);for(let i=0;i<5;i++)box(.26,.28+(i%3)*.07,.13,side*5.12,2.22+(i%3)*.035,z-.58+i*.16,[red,gold,cream][i%3]);ball(.13,side*5.12,2.22,z+.49,red);}
+  // corona vertical sobre la chimenea, pegada a la pared
+  const wreath=mesh(new T.TorusGeometry(.39,.12,10,32),mat(0x285b38),3.75,3.62,-4.45);
+  for(let i=0;i<10;i++){const a=i*Math.PI*2/10;ball(.055,3.75+Math.cos(a)*.39,3.62+Math.sin(a)*.39,-4.31,i%2?red:gold);}
+  box(.22,.14,.1,3.75,3.15,-4.28,red);
   // Sofá y mesa.
   box(2.8, 0.55, 1.25, -3.3, 0.45, 2.1, red);
   box(2.8, 1.1, 0.32, -3.3, 1.05, 2.65, red);
@@ -379,24 +382,14 @@ async function init() {
   const rug = mesh(new T.CylinderGeometry(1.65, 1.65, 0.025, 48), mat(0x9a6551), -0.5, 0.025, 1.7);
   rug.scale.z = 0.75;
 
-  // Chimenea mejorada.
-  box(1.8, 2.1, 0.55, 3.75, 1.05, -4.1, mat(0x8b4d35));
-  box(1.12, 1.25, 0.58, 3.75, 0.72, -3.95, dark);
-  box(2.05, 0.19, 0.8, 3.75, 2.12, -4.05, wood);
-  const logs = [];
-  for (let i = 0; i < 3; i++) {
-    const log = cylinder(0.07, 0.08, 0.56, 3.56 + i * 0.19, 0.14 + (i % 2) * 0.03, -3.94 + i * 0.015, mat(0x5a3526), 12);
-    log.rotation.z = Math.PI / 2 - i * 0.12;
-    logs.push(log);
-  }
-  const flames = [];
-  for (let i = 0; i < 5; i++) {
-    const flame = cone(0.08 + (i % 2) * 0.025, 0.24 + i * 0.02, 3.48 + i * 0.14, 0.26 + (i % 2) * 0.02, -3.93, new T.MeshBasicMaterial({ color: i % 2 ? 0xffb432 : 0xf36c20 }));
-    flames.push(flame);
-    halo(flame, i % 2 ? 0xffbb54 : 0xff7b38, 0.34, 0.34);
-  }
-  const fire = light(0xff7a29, 9.5, 3.75, 0.48, -3.9, 6.5);
-
+  // Chimenea hueca: laterales, dintel y fondo separados.
+  const brick=mat(0x8b4d35);
+  box(.34,2.1,.75,2.99,1.05,-4.05,brick);box(.34,2.1,.75,4.51,1.05,-4.05,brick);
+  box(1.52,.65,.75,3.75,1.78,-4.05,brick);box(1.18,1.42,.08,3.75,.71,-4.43,dark);
+  box(2.05,.19,.85,3.75,2.12,-4.05,wood);box(1.55,.13,.89,3.75,.065,-4.0,brick);
+  for(let i=0;i<3;i++){const log=cylinder(.075,.075,.62,3.75,.20+i*.035,-4.12+i*.13,mat(0x583322),12);log.rotation.z=Math.PI/2;}
+  const flames=[];for(let i=0;i<5;i++){let h=.35+(i%3)*.12;const f=cone(.13,h,3.42+i*.16,.29+h/2,-4.08+(i%2)*.08,new T.MeshBasicMaterial({color:i%2?0xffc454:0xf47a29}));f.userData.height=h;flames.push(f);}
+  const fire=light(0xff8a35,7,3.75,.56,-3.91,4);
   // Televisor CRT.
   const tx = 1.05, tz = -2.7, ty = 1.85;
   box(2.6, 0.8, 1.25, tx, 0.4, tz, wood);
@@ -462,7 +455,7 @@ async function init() {
   noiseTexture.magFilter = T.NearestFilter;
 
   videoTexture = Symbol('native-video');
-  sceneEl.append(video);
+  sceneEl.append(video,barNoise);
   screenMaterial = new T.MeshBasicMaterial({ map: offTexture });
   const screen = mesh(new T.PlaneGeometry(1.92, 1.44), screenMaterial, tx - 0.18, ty, tz + 0.57);
   for (const y of [2.3, 1.95]) {
@@ -582,7 +575,7 @@ async function init() {
       glows.forEach(({ sprite, opacity }, i) => { sprite.material.opacity = opacity * (0.82 + 0.2 * Math.sin(t / 720 + i * 0.8)); });
       flames.forEach((f, i) => {
         f.scale.y = 0.82 + 0.24 * Math.sin(t / 160 + i);
-        f.position.y = 0.25 + (i % 2) * 0.02 + 0.015 * Math.sin(t / 190 + i * 1.4);
+        f.position.y = .29 + f.userData.height*f.scale.y/2;
       });
       fire.intensity = 7.4 + 1.4 * Math.sin(t / 240);
     }
@@ -605,6 +598,7 @@ async function init() {
         width: `${(b.x - a.x) * w / 2}px`,
         height: `${(a.y - b.y) * h / 2}px`
       });
+      if(video.videoWidth && video.videoHeight && $('effects').checked){Object.assign(barNoise.style,{display:'block',left:video.style.left,top:video.style.top,width:video.style.width,height:video.style.height});if(t-barTick>85){barTick=t;paintBars(t);}}else barNoise.style.display='none';
     }
   });
 }
