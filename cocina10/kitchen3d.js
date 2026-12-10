@@ -13,6 +13,8 @@ box(3.1,2.5,.16,wood,-3,3.7,-4.35);box(2.75,2.15,.1,mat(0x30485d),-3,3.7,-4.23);
 // cabinetry, oven and shelves
 box(11,1.7,1.5,green,0,.85,-3.4);box(11,.17,1.65,cream,0,1.78,-3.4);for(let i=-5;i<=5;i+=1.3){box(1.13,1.3,.08,green,i,.9,-2.61);box(.34,.06,.12,wood,i,1.35,-2.52)}
 let oven=group(3.5,0,-2.48);box(1.65,.2,.5,metal,0,1.65,0,oven);box(1.65,.19,.5,metal,0,.09,0,oven);box(.13,1.5,.5,metal,-.76,.85,0,oven);box(.13,1.5,.5,metal,.76,.85,0,oven);box(1.4,1.45,.07,dark,0,.85,-.24,oven);let hinge=group(0,.19,.38,oven);let door=box(1.39,1.05,.13,dark,0,.53,0,hinge);box(1.1,.08,.18,cream,0,1.04,.12,hinge);let glow=new T.MeshStandardMaterial({color:0x50342a,emissive:0xff7a24,emissiveIntensity:0});box(1.1,.68,.04,glow,0,.53,.08,hinge);for(let i=0;i<3;i++)cyl(.09,.09,.08,dark,-.45+i*.45,1.55,.3,oven).rotation.x=Math.PI/2;
+box(1.18,.95,.08,dark,0,.68,-.01,oven); box(1.18,.06,.78,metal,0,1.08,.16,oven); box(1.18,.06,.78,metal,0,.55,.16,oven);
+box(.07,.95,.78,metal,-.57,.69,.16,oven); box(.07,.95,.78,metal,.57,.69,.16,oven);
 for(let y of [3,4.3]){box(4,.15,.85,wood,2.7,y,-4.1);for(let i=0;i<5;i++){let x=1.1+i*.75;cyl(.21,.18,.43,[cream,red,green][i%3],x,y+.29,-4);if(i%2===0)mesh(new T.TorusGeometry(.13,.035,8,18),cream,x+.23,y+.3,-4)}}
 // festive garland and tree
 let tree=group(-5,0,-2.5);cyl(.15,.2,.65,wood,0,.32,0,tree);for(let i=0;i<3;i++)mesh(new T.ConeGeometry(1.05-i*.22,1.35,24),mat(0x3d6e58),0,1+i*.65,0,tree);for(let i=0;i<22;i++){let a=i*2.4,y=.9+(i%8)*.25,r=.88-(y-.9)*.25;ball(.075,i%2?red:cream,Math.cos(a)*r,y,Math.sin(a)*r,tree)}ball(.14,mat(0xf3c46a),0,3,0,tree);let lights=[];for(let i=0;i<29;i++){let x=-5.8+i*.41,y=5.35-.25*Math.sin(i*Math.PI/7);let m=new T.MeshStandardMaterial({color:i%2?0xffb86b:0xffe8b1,emissive:0xffa64d,emissiveIntensity:.9});lights.push(m);ball(.065,m,x,y,-4.2)}
@@ -20,16 +22,135 @@ let tree=group(-5,0,-2.5);cyl(.15,.2,.65,wood,0,.32,0,tree);for(let i=0;i<3;i++)
 box(5.8,.22,3.1,wood,0,1.42,.25);for(let x of [-2.5,2.5])for(let z of [-.95,1.45])box(.24,1.35,.24,wood,x,.68,z);box(5.2,.035,2.65,mat(0xf0d8bb),0,1.55,.25);for(let i=0;i<8;i++)box(.028,.008,2.65,red,-2.3+i*.65,1.575,.25);
 const work=group(0,1.59,.25),pick=[];let spoon=null, batter=null, trayGroup=null, busy=false, mixingUntil=0, ovenStart=0;const effects=group(0,0,0);let tweens=[];function animate(ms,fn,end){tweens.push({start:performance.now(),ms,fn,end})}function ease(t){return t*t*(3-2*t)}function clickable(o,fn){pick.push({o,fn});return o}function clear(){for(let o of [...work.children]){work.remove(o);o.traverse(m=>{if(m.isMesh){m.geometry.dispose();if(m.material?.map?.userData?.temp)m.material.map.dispose()}})}pick.length=0;spoon=null;batter=null;trayGroup=null}
 function label(text,x,y,z,size,p=work){let c=document.createElement('canvas');c.width=256;c.height=128;let ctx=c.getContext('2d');ctx.clearRect(0,0,256,128);ctx.font='bold 33px Georgia';ctx.fillStyle='#fff3dc';ctx.textAlign='center';ctx.textBaseline='middle';ctx.strokeStyle='#63382e';ctx.lineWidth=5;ctx.strokeText(text,128,64);ctx.fillText(text,128,64);let t=new T.CanvasTexture(c);t.userData.temp=true;t.colorSpace=T.SRGBColorSpace;let s=mesh(new T.PlaneGeometry(size,size/2),new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,side:T.DoubleSide}),x,y,z,p);s.rotation.x=-Math.PI/2;return s}
-function bowl(){let g=group(0,0,0,work);let points=[new T.Vector2(0,.03),new T.Vector2(.34,.03),new T.Vector2(.52,.12),new T.Vector2(.70,.38),new T.Vector2(.73,.50),new T.Vector2(.68,.50),new T.Vector2(.63,.38),new T.Vector2(.44,.16),new T.Vector2(0,.12)];mesh(new T.LatheGeometry(points,48),green,0,0,0,g);if(ingredients.size||stage===2){let count=ingredients.size;let d=ball(.57,mat(stage===2?0xe4b982:[0xffffff,0xf2e7d4,0xf4ca78,0xf2d38b,0xf1dcaa,0xe4b982][count]),0,.17+count*.012,0,g);d.scale.set(.55+count*.075,.12+count*.034,.55+count*.075);batter=d; if(stage===1&&ingredients.has("Huevo")&&!ingredients.has("Mantequilla")){let yolk=ball(.17,mat(0xffb627),.12,.30,.06,g);yolk.scale.y=.55}}return g}
+function bowl(){
+ let g=group(0,0,0,work);
+ let points=[new T.Vector2(0,.03),new T.Vector2(.34,.03),new T.Vector2(.52,.12),new T.Vector2(.70,.38),new T.Vector2(.73,.50),new T.Vector2(.68,.50),new T.Vector2(.63,.38),new T.Vector2(.44,.16),new T.Vector2(0,.12)];
+ mesh(new T.LatheGeometry(points,48),green,0,0,0,g);
+ if(ingredients.size||stage===2){
+  let count=ingredients.size;
+  let d=ball(.57,mat(stage===2?0xe0b37f:[0xf8f5ef,0xf4ead9,0xf1d575,0xe8cc98,0xe7ddb8,0xe0b37f][count]),0,.17+count*.012,0,g);
+  d.scale.set(.55+count*.075,.12+count*.034,.55+count*.075);
+  batter=d;
+  const additions=[];
+  if(ingredients.has('Harina')) additions.push(()=>{let pile=ball(.20,mat(0xf7f2ea),-.14,.27,.05,g); pile.scale.set(1.2,.35,1.1)});
+  if(ingredients.has('Azúcar')) additions.push(()=>{for(let i=0;i<12;i++){let p=ball(.022,mat(0xffffff),-.05+Math.sin(i*1.7)*.16,.28,.08+Math.cos(i*2.3)*.12,g);p.scale.y=.8}});
+  if(ingredients.has('Huevo')) additions.push(()=>{let white=ball(.17,mat(0xfff8df),.11,.29,.03,g);white.scale.set(1.25,.35,1.05);let yolk=ball(.07,mat(0xffb627),.15,.33,.07,g);yolk.scale.y=.7});
+  if(ingredients.has('Mantequilla')) additions.push(()=>{box(.20,.07,.16,mat(0xffd96b),-.02,.30,-.05,g)});
+  if(ingredients.has('Vainilla')) additions.push(()=>{let swirl=ball(.08,mat(0x9a5b34),-.18,.29,-.03,g);swirl.scale.set(1.5,.18,1.2)});
+  additions.forEach(fn=>fn());
+ }
+ return g
+}
 function shapeGeometry(name){let s=new T.Shape();if(name==='Corazón'){s.moveTo(0,-.46);s.bezierCurveTo(-.85,.1,-.48,.66,0,.30);s.bezierCurveTo(.48,.66,.85,.1,0,-.46)}else if(name==='Estrella'){for(let i=0;i<10;i++){let a=Math.PI/2+i*Math.PI/5,r=i%2?.23:.48;s[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}s.closePath()}else if(name==='Arbolito'){s.moveTo(0,.48);for(let [x,y] of [[.28,.12],[.16,.12],[.43,-.22],[.12,-.22],[.12,-.46],[-.12,-.46],[-.12,-.22],[-.43,-.22],[-.16,.12],[-.28,.12],[0,.48]])s.lineTo(x,y)}else if(name==='Muñequito'){s.moveTo(0,.48);s.bezierCurveTo(.28,.48,.28,.18,.13,.13);for(let [x,y] of [[.46,.04],[.34,-.11],[.16,-.03],[.15,-.19],[.30,-.43],[.12,-.48],[0,-.29],[-.12,-.48],[-.30,-.43],[-.15,-.19],[-.16,-.03],[-.34,-.11],[-.46,.04],[-.13,.13]])s.lineTo(x,y);s.bezierCurveTo(-.28,.18,-.28,.48,0,.48)}else{s.absarc(0,0,.43,0,Math.PI*2,false)}return new T.ExtrudeGeometry(s,{depth:.09,bevelEnabled:true,bevelSize:.028,bevelThickness:.025,bevelSegments:2,steps:1,curveSegments:20})}
 function cookie3(c,x,z,i,scale=1){let g=group(x,.07,z,trayGroup||work);g.scale.setScalar(scale);let geom=shapeGeometry(c.shape);let a=mesh(geom,mat(baked?0xc98b47:0xe7c18b),0,0,0,g);a.rotation.x=-Math.PI/2;if(c.color){let b=mesh(shapeGeometry(c.shape),mat(c.color),0,.09,0,g);b.rotation.x=-Math.PI/2;b.scale.set(.84,.84,.35)}if(c.topping){for(let j=0;j<7;j++){let a=j*2.4;ball(.038,mat(j%2?0xffe8b3:0xd65a70),Math.cos(a)*.20,.23,Math.sin(a)*.20,g)}}if(c.text)label(c.text,0,.27,.08,.68,g);if(stage===5){if(i===selected){let ring=mesh(new T.TorusGeometry(.53,.023,8,40),red,0,.035,0,g);ring.rotation.x=Math.PI/2}clickable(g,()=>{selected=i;beep();render()})}return g}
 const cameraPos=[[7,5.6,8.8],[2,3.8,3.6],[1.6,3.6,3.4],[2,5.8,4.1],[6,4.1,3.2],[1.8,5.8,4.4],[3.3,4.6,5.5]],targets=[[0,1.8,-.6],[0,1.75,.2],[0,1.8,.2],[0,1.6,.25],[2.8,1.4,-1.5],[0,1.6,.25],[0,1.7,.25]];let target=new T.Vector3(...targets[0]);camera.position.set(...cameraPos[0]);let previous=-1;
-function update(){document.body.className=document.body.className.replace(/\bstage\d+\b/g,'').trim();document.body.classList.add('stage'+stage);clear();if(stage===0){bowl();cookie3({shape:'Corazón'},-1.4,.1,0,1.15);cookie3({shape:'Estrella'},1.4,.1,1,1.15)}if(stage===1||stage===2){let b=bowl();if(stage===2){clickable(b,()=>stir());spoon=group(0,.30,0,work);let handle=box(.075,.67,.075,wood,0,.32,.06,spoon);handle.rotation.x=.22;let a=ball(.13,wood,0,0,0,spoon);a.scale.set(1,.35,1.5)}else{names.forEach((n,i)=>{if(ingredients.has(n))return;let x=-2+i, z=i%2?-.82:.85;let g=group(x,0,z,work);cyl(.20,.23,.30,[cream,red,cream,green,wood][i],0,.15,0,g);cyl(.23,.23,.07,wood,0,.33,0,g);label(n,0,.39,0,.8,g);clickable(g,()=>addIngredient(n))})}}if(stage===3||stage===4||stage===5||stage===6){trayGroup=group(0,0,0,work);box(3.8,.07,2.3,metal,0,.03,0,trayGroup);cookies.forEach((c,i)=>cookie3(c,(i%3-1)*1.15,(Math.floor(i/3)-.5)*1.02,i));if(stage===3&&!cookies.length){let a=ball(.9,dough,0,.1,0,work);a.scale.set(1,.12,.8)}}if(previous!==stage){previous=stage;ovenStart=0} if(stage===4&&baked)hinge.rotation.x=0;}
-window.kitchenAdd=function(n,done){if(busy)return true;busy=true;next.disabled=true;tools.querySelectorAll('button').forEach(b=>b.disabled=true);let i=names.indexOf(n),g=group(-2+i,1.77,i%2?-.57:1.10,effects),m=mat([0xf6ecd4,0xf3dfbb,0xffd66a,0xfffaf1,0x9b633e][i]);if(i===1){let egg=ball(.18,m,0,0,0,g);egg.scale.set(.8,1.2,.8)}else if(i===2){box(.32,.18,.25,m,0,0,0,g)}else{cyl(.20,.23,.32,m,0,0,0,g);cyl(.23,.23,.05,wood,0,.18,0,g)}let drops=[];for(let k=0;k<(i===1?2:i===2?1:26);k++){let d=ball(i===1?(k?.13:.19):i===2?.13:.025,mat(i===1?(k?0xffb522:0xfff5d8):[0xffffff,0xffffff,0xffcf55,0xffffff,0x9c582d][i]),0,0,0,effects);d.visible=false;drops.push(d)}let origin=g.position.clone();animate(1350,(t)=>{let a=ease(Math.min(1,t/.35));g.position.lerpVectors(origin,new T.Vector3(.06,2.63,.25),a);g.rotation.z=-Math.min(1,Math.max(0,(t-.3)*4))*1.2;if(i===1&&t>.44)g.visible=false;drops.forEach((d,k)=>{let u=(t-.38-k*.009)/.40;d.visible=u>=0&&u<=1;if(d.visible){d.position.set(Math.sin(k*7)*.19*(1-u),2.48- .66*u*u,.25+Math.cos(k*4)*.15);if(i===1)d.scale.set(1,1.2,1)}})},()=>{effects.remove(g,...drops);busy=false;done()});return true};
-window.kitchenStir=function(done){if(busy)return true;busy=true;mixingUntil=performance.now()+720;next.disabled=true;animate(720,()=>{},()=>{busy=false;done()});return true};
-window.kitchenBake=function(done){if(busy||!trayGroup)return false;busy=true;ovenStart=performance.now();let tray=trayGroup;let orig=tray.position.clone(),scale=tray.scale.clone();animate(7600,t=>{let sec=t*7.6;let doorOpen=sec<1?ease(sec):sec<2?1:sec<2.7?1-ease((sec-2)/.7):sec<5.7?0:sec<6.3?ease((sec-5.7)/.6):sec<7.0?1:1-ease((sec-7)/.6);hinge.rotation.x=doorOpen*Math.PI/2;let dest=new T.Vector3(3.5,-.82,-2.56);let path=sec<1?0:sec<2?ease(sec-1):sec<6.3?1:sec<7?1-ease((sec-6.3)/.7):0;tray.position.lerpVectors(orig,dest,path);tray.scale.setScalar(1-.70*path);tray.visible=!(sec>2.15&&sec<6.3);glow.emissiveIntensity=sec>2.5&&sec<5.7?1.8:0;},()=>{hinge.rotation.x=0;busy=false;ovenStart=0;done()});return true};
+function update(){document.body.className=document.body.className.replace(/\bstage\d+\b/g,'').trim();document.body.classList.add('stage'+stage);clear();if(stage===0){bowl();cookie3({shape:'Corazón'},-1.4,.1,0,1.15);cookie3({shape:'Estrella'},1.4,.1,1,1.15)}if(stage===1||stage===2){
+ let b=bowl();
+ if(stage===2){
+  clickable(b,()=>stir());
+  spoon=group(0,.33,0,work);
+  let handle=box(.055,.50,.055,wood,0,.30,.06,spoon);handle.rotation.x=.28;
+  let head=mesh(new T.SphereGeometry(.11,18,12),wood,0,.03,-.02,spoon);head.scale.set(1.1,.35,1.45);head.rotation.x=.45;
+ }else{
+  names.forEach((n,i)=>{if(ingredients.has(n))return;let x=[-2.15,-.95,.15,1.15,2.2][i], z=[.95,-.72,.94,-.68,.98][i]; let g=group(x,0,z,work);
+   if(n==='Harina'){
+    box(.38,.46,.25,mat(0xf4ecd8),0,.24,0,g); box(.28,.10,.20,mat(0xe7d8b7),0,.50,0,g); box(.36,.02,.22,mat(0xeed5c2),0,.01,0,g);
+   } else if(n==='Huevo'){
+    box(.42,.03,.28,cream,0,.03,0,g); let egg=ball(.11,mat(0xfff8ed),0,.18,0,g); egg.scale.set(.85,1.15,.85);
+   } else if(n==='Mantequilla'){
+    box(.44,.03,.28,cream,0,.03,0,g); box(.26,.12,.18,mat(0xffd86b),0,.11,0,g);
+   } else if(n==='Azúcar'){
+    cyl(.17,.18,.34,new T.MeshStandardMaterial({color:0xf8fbff,transparent:true,opacity:.55,roughness:.15}),0,.17,0,g);
+    cyl(.15,.16,.20,mat(0xffffff),0,.11,0,g); cyl(.18,.18,.05,wood,0,.37,0,g);
+   } else if(n==='Vainilla'){
+    cyl(.13,.15,.34,mat(0x6e4125),0,.17,0,g); cyl(.09,.09,.15,mat(0x47311f),0,.39,0,g);
+   }
+   label(n,0,.55,0,.76,g); clickable(g,()=>addIngredient(n))
+  })
+ }
+}if(stage===3||stage===4||stage===5||stage===6){
+ trayGroup=group(0,0,0,work);box(3.8,.07,2.3,metal,0,.03,0,trayGroup);
+ cookies.forEach((c,i)=>cookie3(c,(i%3-1)*1.15,(Math.floor(i/3)-.5)*1.02,i));
+ if(stage===3){
+   let slab=mesh(new T.CylinderGeometry(.86,.92,.12,28),dough,0,.08,0,work); slab.scale.z=.72;
+   if(!cookies.length){slab.scale.set(1,.18,.82)}
+ }
+}if(previous!==stage){previous=stage;ovenStart=0} if(stage===4&&baked)hinge.rotation.x=0;}
+window.kitchenAdd=function(n,done){
+ if(busy)return true;busy=true;next.disabled=true;tools.querySelectorAll('button').forEach(b=>b.disabled=true);
+ const slots={Harina:[-2.15,1.77,.95],Huevo:[-.95,1.77,-.72],Mantequilla:[.15,1.77,.94],Azúcar:[1.15,1.77,-.68],Vainilla:[2.2,1.77,.98]};
+ let [sx,sy,sz]=slots[n]||[0,1.77,0]; let g=group(sx,sy,sz,effects); let drops=[];
+ if(n==='Harina'){
+   box(.38,.46,.25,mat(0xf4ecd8),0,.24,0,g); box(.28,.10,.20,mat(0xe7d8b7),0,.50,0,g);
+   for(let k=0;k<34;k++){let d=ball(.023,mat(0xfdf9f0),0,0,0,effects);d.visible=false;drops.push(d)}
+ } else if(n==='Huevo'){
+   let shell1=mesh(new T.SphereGeometry(.13,16,12),mat(0xf4dfbb),-.06,0,0,g); shell1.scale.set(.8,1.1,.8); shell1.userData.shell=true;
+   let shell2=mesh(new T.SphereGeometry(.13,16,12),mat(0xf4dfbb),.06,0,0,g); shell2.scale.set(.8,1.1,.8); shell2.userData.shell=true;
+   for(let k=0;k<2;k++){let d=ball(k? .09:.16,mat(k?0xffb522:0xfff9e9),0,0,0,effects);d.visible=false;drops.push(d)}
+ } else if(n==='Mantequilla'){
+   box(.44,.03,.28,cream,0,.03,0,g); box(.26,.12,.18,mat(0xffd86b),0,.11,0,g);
+   let d=box(.26,.12,.18,mat(0xffd86b),0,0,0,effects); d.visible=false; drops.push(d)
+ } else if(n==='Azúcar'){
+   cyl(.17,.18,.34,new T.MeshStandardMaterial({color:0xf8fbff,transparent:true,opacity:.55,roughness:.15}),0,.17,0,g); cyl(.15,.16,.20,mat(0xffffff),0,.11,0,g); cyl(.18,.18,.05,wood,0,.37,0,g);
+   for(let k=0;k<30;k++){let d=ball(.02,mat(0xffffff),0,0,0,effects);d.visible=false;drops.push(d)}
+ } else if(n==='Vainilla'){
+   cyl(.13,.15,.34,mat(0x6e4125),0,.17,0,g); cyl(.09,.09,.15,mat(0x47311f),0,.39,0,g);
+   for(let k=0;k<14;k++){let d=ball(.03,mat(0x8f5b33),0,0,0,effects);d.visible=false;drops.push(d)}
+ }
+ let origin=g.position.clone();
+ animate(1450,(t)=>{
+   let a=ease(Math.min(1,t/.34));
+   g.position.lerpVectors(origin,new T.Vector3(.06,2.63,.25),a);
+   g.rotation.z=-Math.min(1,Math.max(0,(t-.28)*4))*1.18;
+   if(n==='Huevo'){
+     g.children.forEach((child,idx)=>{if(child.userData.shell && t>.43){child.position.x=(idx?1:-1)*.16*(t-.43)*2.5; child.position.y=.06*(t-.43)*4; child.rotation.z=(idx?1:-1)*(t-.43)*2.4;}})
+   }
+   drops.forEach((d,k)=>{
+     let u=(t-.36-k*.008)/.38; d.visible=u>=0&&u<=1;
+     if(!d.visible)return;
+     if(n==='Harina' || n==='Azúcar') d.position.set(.02+Math.sin(k*4.5)*.17*(1-u),2.46-.74*u*u,.25+Math.cos(k*3.7)*.12);
+     else if(n==='Huevo') { if(k===0){d.position.set(.02,2.42-.60*u*u,.24); d.scale.set(1.5,.35+u*.4,1.2)} else {d.position.set(.12,2.33-.52*u*u,.28); d.scale.set(1,.8,1)} }
+     else if(n==='Mantequilla') { d.visible=true; d.position.set(.02,2.34-.40*u,.23); d.rotation.z=u*1.2; }
+     else if(n==='Vainilla') d.position.set(.06+Math.sin(k)*.07,2.42-.58*u*u,.25+Math.cos(k)*.06);
+   });
+ },()=>{effects.remove(g,...drops);busy=false;done()});
+ return true
+};
+window.kitchenStir=function(done){if(busy)return true;busy=true;mixingUntil=performance.now()+880;next.disabled=true;animate(880,(t)=>{if(batter){batter.scale.x=.60+.03*Math.sin(t*24);batter.scale.z=.60+.03*Math.cos(t*24);batter.position.x=.03*Math.sin(t*12);batter.position.z=.03*Math.cos(t*10)}},()=>{if(batter){batter.position.x=0;batter.position.z=0;}busy=false;done()});return true};
+window.kitchenBake=function(done){
+ if(busy||!trayGroup)return false;busy=true;ovenStart=performance.now();let tray=trayGroup;let orig=tray.position.clone();
+ animate(7600,t=>{
+   let sec=t*7.6;
+   let doorOpen=sec<1?ease(sec):sec<2?1:sec<2.7?1-ease((sec-2)/.7):sec<5.7?0:sec<6.3?ease((sec-5.7)/.6):sec<7.0?1:1-ease((sec-7)/.6);
+   hinge.rotation.x=doorOpen*Math.PI/2;
+   const front=new T.Vector3(2.15,.02,-1.82), inside=new T.Vector3(3.52,.08,-2.57);
+   let path=sec<1?0:sec<2?ease(sec-1):sec<2.45?1:sec<6.3?1:sec<7?1-ease((sec-6.3)/.7):0;
+   if(sec<2){tray.visible=true; tray.position.lerpVectors(orig,front,ease(Math.max(0,sec-1)));}
+   else if(sec<2.45){tray.visible=true; tray.position.lerpVectors(front,inside,ease((sec-2)/.45));}
+   else if(sec<5.95){tray.visible=false; tray.position.copy(inside);} 
+   else if(sec<6.3){tray.visible=true; tray.position.lerpVectors(inside,front,ease((sec-5.95)/.35));}
+   else {tray.visible=true; tray.position.lerpVectors(front,orig,ease(Math.max(0,sec-6.3)/.7));}
+   tray.scale.setScalar(sec<2.45?1:sec<6.3?.92:1);
+   glow.emissiveIntensity=sec>2.4&&sec<5.7?2.1:0;
+ },()=>{hinge.rotation.x=0; tray.position.copy(orig); tray.scale.setScalar(1); tray.visible=true; busy=false;ovenStart=0;done()});
+ return true
+};
 window.kitchen3dUpdate=update;update();
 const ray=new T.Raycaster(),pointer=new T.Vector2();renderer.domElement.addEventListener('click',e=>{let r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);let hits=ray.intersectObjects(pick.map(p=>p.o),true);if(hits.length){let o=hits[0].object;while(o){let p=pick.find(p=>p.o===o);if(p){p.fn();break}o=o.parent}}});
-function resize(){let w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1.4?55:43;camera.updateProjectionMatrix()}document.body.classList.remove('loading3d');document.body.classList.add('ready3d');new ResizeObserver(resize).observe(host);resize();let reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;let startTime=performance.now();function frame(now){let t=(now-startTime)/1000;let pos=new T.Vector3(...cameraPos[stage]);let aim=new T.Vector3(...targets[stage]);camera.position.lerp(pos,reduced?1:.045);target.lerp(aim,reduced?1:.045);camera.lookAt(target);for(let a of [...tweens]){let u=Math.min(1,(now-a.start)/a.ms);a.fn(u);if(u===1){tweens.splice(tweens.indexOf(a),1);a.end?.()}}if(spoon){let active=now<mixingUntil;let angle=t*9;spoon.position.set(active?Math.cos(angle)*.22:0,.30,active?Math.sin(angle)*.22:0);spoon.rotation.y=angle;if(batter){batter.scale.y=.12+mix*.009+(active?.025*Math.sin(angle*2):0);batter.rotation.y=angle}}if(!ovenStart)glow.emissiveIntensity=stage===4&&baked?.25:0;if(!reduced){snow.forEach(s=>{s.position.y-=.008;if(s.position.y<2.65)s.position.y=4.7});lights.forEach((m,i)=>m.emissiveIntensity=.8+.25*Math.sin(t*2+i))}renderer.render(world,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame);
+function resize(){let w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1.4?55:43;camera.updateProjectionMatrix()}document.body.classList.remove('loading3d');document.body.classList.add('ready3d');new ResizeObserver(resize).observe(host);resize();let reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;let startTime=performance.now();function frame(now){
+ let t=(now-startTime)/1000;let pos=new T.Vector3(...cameraPos[stage]);let aim=new T.Vector3(...targets[stage]);
+ camera.position.lerp(pos,reduced?1:.045);target.lerp(aim,reduced?1:.045);camera.lookAt(target);
+ for(let a of [...tweens]){let u=Math.min(1,(now-a.start)/a.ms);a.fn(u);if(u===1){tweens.splice(tweens.indexOf(a),1);a.end?.()}}
+ if(spoon){
+   let active=now<mixingUntil; let angle=t*10;
+   spoon.position.set(active?Math.cos(angle)*.18:0,.30,active?Math.sin(angle)*.14:0);
+   spoon.rotation.y=active?angle:0; spoon.rotation.z=active?.55+.12*Math.sin(angle*2):.08; spoon.rotation.x=active?.55:.15;
+   if(batter){batter.scale.y=.12+mix*.01+(active?.020*Math.sin(angle*2):0); batter.rotation.y=angle*.4;}
+ }
+ if(!ovenStart)glow.emissiveIntensity=stage===4&&baked?.25:0;
+ if(!reduced){snow.forEach(s=>{s.position.y-=.008;if(s.position.y<2.65)s.position.y=4.7});lights.forEach((m,i)=>m.emissiveIntensity=.8+.25*Math.sin(t*2+i))}
+ renderer.render(world,camera);requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame);
 }catch(e){console.warn('Cocina 3D no disponible:',e);document.body.classList.remove('loading3d','ready3d');document.getElementById('hint').insertAdjacentText('afterend','');let msg=document.createElement('p');msg.textContent='Modo sencillo activado: puedes jugar aunque no cargue la cocina 3D.';msg.style.fontSize='12px';document.getElementById('world').after(msg)}
 })();
