@@ -28,6 +28,8 @@ const lightSpots=[
   {a:2.15,y:2.35,r:.23,c:0xffd46d},{a:4.35,y:2.30,r:.21,c:0xfff0b2}
 ];
 for(let p of lightSpots){let m=new T.MeshStandardMaterial({color:p.c,emissive:p.c,emissiveIntensity:1.25,roughness:.25});treeLightMats.push(m);treeLights.push(ball(.05,m,Math.cos(p.a)*p.r,p.y,Math.sin(p.a)*p.r,tree));}
+let treeGlowLights=[];
+for(let q of [{x:-.42,y:1.32,z:.18,c:0xffc56d},{x:.36,y:1.84,z:-.10,c:0xff8fa0},{x:.05,y:2.28,z:.20,c:0xa9dfff}]){let pl=new T.PointLight(q.c,.45,2.3);pl.position.set(q.x,q.y,q.z);tree.add(pl);treeGlowLights.push(pl)}
 let star=ball(.14,mat(0xf3c46a),0,3,0,tree); let starGlow=new T.PointLight(0xffcf77,0.9,3.6); starGlow.position.set(0,2.95,0); tree.add(starGlow);
 let lights=[];for(let i=0;i<29;i++){let x=-5.8+i*.41,y=5.35-.25*Math.sin(i*Math.PI/7);let m=new T.MeshStandardMaterial({color:i%2?0xffb86b:0xffe8b1,emissive:i%2?0xffb86b:0xffe8b1,emissiveIntensity:1.05});lights.push(m);ball(.065,m,x,y,-4.2)}
 // hanging utensils and small festive details
@@ -62,7 +64,7 @@ function bowl(){
  return g
 }
 function shapeGeometry(name,outline=false){let s=new T.Shape();if(name==='Corazón'){s.moveTo(0,-.46);s.bezierCurveTo(-.85,.1,-.48,.66,0,.30);s.bezierCurveTo(.48,.66,.85,.1,0,-.46)}else if(name==='Estrella'){for(let i=0;i<10;i++){let a=Math.PI/2+i*Math.PI/5,r=i%2?.23:.48;s[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}s.closePath()}else if(name==='Arbolito'){s.moveTo(0,.48);for(let [x,y] of [[.28,.12],[.16,.12],[.43,-.22],[.12,-.22],[.12,-.46],[-.12,-.46],[-.12,-.22],[-.43,-.22],[-.16,.12],[-.28,.12],[0,.48]])s.lineTo(x,y)}else if(name==='Muñequito'){s.moveTo(0,.48);s.bezierCurveTo(.28,.48,.28,.18,.13,.13);for(let [x,y] of [[.46,.04],[.34,-.11],[.16,-.03],[.15,-.19],[.30,-.43],[.12,-.48],[0,-.29],[-.12,-.48],[-.30,-.43],[-.15,-.19],[-.16,-.03],[-.34,-.11],[-.46,.04],[-.13,.13]])s.lineTo(x,y);s.bezierCurveTo(-.28,.18,-.28,.48,0,.48)}else{s.absarc(0,0,.43,0,Math.PI*2,false)}if(outline)return s;return new T.ExtrudeGeometry(s,{depth:.09,bevelEnabled:true,bevelSize:.028,bevelThickness:.025,bevelSegments:2,steps:1,curveSegments:20})}
-function cookie3(c,x,z,i,scale=1){let g=group(x,.07,z,trayGroup||work);g.scale.setScalar(scale);let geom=shapeGeometry(c.shape);let a=mesh(geom,mat(baked?0xc98b47:0xe7c18b),0,0,0,g);a.rotation.x=-Math.PI/2;if(c.color){let b=mesh(shapeGeometry(c.shape),mat(c.color),0,.09,0,g);b.rotation.x=-Math.PI/2;b.scale.set(.84,.84,.35)}if(c.topping){for(let j=0;j<7;j++){let a=j*2.4;ball(.038,mat(j%2?0xffe8b3:0xd65a70),Math.cos(a)*.20,.23,Math.sin(a)*.20,g)}}if(c.text)label(c.text,0,.27,.08,.68,g);if(stage===5){if(i===selected){let ring=mesh(new T.TorusGeometry(.53,.023,8,40),red,0,.035,0,g);ring.rotation.x=Math.PI/2}clickable(g,()=>{selected=i;beep();render()})}return g}
+function cookie3(c,x,z,i,scale=1){let g=group(x,.07,z,trayGroup||work);g.scale.setScalar(scale);let geom=shapeGeometry(c.shape);let a=mesh(geom,mat(baked?0xc98b47:0xe7c18b),0,0,0,g);a.rotation.x=-Math.PI/2;if(c.color){let b=mesh(shapeGeometry(c.shape),mat(c.color),0,.09,0,g);b.rotation.x=-Math.PI/2;b.scale.set(.84,.84,.35)}if(c.topping==='♡'){let h=mesh(shapeGeometry('Corazón'),mat(0xd86a78),0,.12,.02,g);h.rotation.x=-Math.PI/2;h.scale.set(.17,.17,.24)}else if(c.topping==='✦'){let s=mesh(shapeGeometry('Estrella'),mat(0xffe6a6),0,.12,.02,g);s.rotation.x=-Math.PI/2;s.scale.set(.19,.19,.24)}else if(c.topping){for(let j=0;j<7;j++){let a=j*2.4;ball(.038,mat(j%2?0xffe8b3:0xd65a70),Math.cos(a)*.20,.23,Math.sin(a)*.20,g)}}if(c.text)label(c.text,0,.27,.08,.68,g);if(stage===5){if(i===selected){let ring=mesh(new T.TorusGeometry(.53,.023,8,40),red,0,.035,0,g);ring.rotation.x=Math.PI/2}clickable(g,()=>{selected=i;beep();render()})}return g}
 const cameraPos=[[3.55,4.5,7.0],[1.35,3.75,3.82],[1.0,3.62,3.56],[.8,5.35,3.82],[5.05,3.34,3.52],[0.0,3.92,1.82],[2.2,4.28,4.72]],targets=[[0,1.82,-.45],[0,1.78,.18],[0,1.82,.18],[0,1.6,.25],[2.7,1.26,-1.52],[0,1.62,.22],[0,1.72,.22]];let target=new T.Vector3(...targets[0]);camera.position.set(...cameraPos[0]);let previous=-1;
 function update(){document.body.className=document.body.className.replace(/\bstage\d+\b/g,'').trim();document.body.classList.add('stage'+stage);if(stage===2&&previous===2&&spoon)return;clear();if(stage===0){bowl();cookie3({shape:'Corazón'},-1.4,.1,0,1.15);cookie3({shape:'Estrella'},1.4,.1,1,1.15)}if(stage===1||stage===2){
  let b=bowl();
@@ -107,7 +109,13 @@ window.kitchenAdd=function(n,done){
  const count=powder?86:egg?2:butter?1:30;
  const payloadMat=mat(powder?0xfff7e7:butter?0xffd86b:0xa46939);
  for(let i=0;i<count;i++){let d=butter?box(.26,.12,.18,payloadMat,0,0,0,effects):ball(powder?.011+(i%4)*.0015:egg?(i?.075:.14):.023,egg?mat(i?0xffb522:0xfff5dc):payloadMat,0,0,0,effects);d.visible=false;payload.push(d)}
- const pile=group(0,0,0,work);let deposit=butter?box(.26,.10,.18,mat(0xffd86b),-.02,.30,-.05,pile):ball(.16,mat(powder?0xfff3df:egg?0xffc653:0x98582f),egg?.15:n==='Harina'?-.14:n==='Azúcar'?-.05:-.18,.29,egg?.07:.03,pile);deposit.visible=false;
+ const pile=group(0,0,0,work);let deposit;
+ if(butter){deposit=box(.26,.10,.18,mat(0xffd86b),-.02,.30,-.05,pile)}
+ else if(egg){deposit=group(0,0,0,pile);let white=ball(.17,mat(0xfff8df),.11,.29,.03,deposit);white.scale.set(1.25,.35,1.05);let yolk=ball(.07,mat(0xffb627),.15,.33,.07,deposit);yolk.scale.y=.7;}
+ else if(n==='Harina'){deposit=ball(.20,mat(0xf7f2ea),-.14,.27,.05,pile);deposit.scale.set(1.2,.35,1.1)}
+ else if(n==='Azúcar'){deposit=ball(.12,mat(0xffffff),-.05,.28,.08,pile);deposit.scale.set(1.35,.18,1.05)}
+ else {deposit=ball(.08,mat(0x9a5b34),-.18,.29,-.03,pile);deposit.scale.set(1.5,.18,1.2)}
+ deposit.visible=false; if(deposit.children)deposit.children.forEach(ch=>ch.visible=false);
  const clamp=x=>Math.max(0,Math.min(1,x)),phase=(t,a,b)=>ease(clamp((t-a)/(b-a)));let dropStart=null;
  animate(3000,t=>{
   // Smooth elevated arc, with zero velocity at start and finish.
@@ -118,7 +126,7 @@ window.kitchenAdd=function(n,done){
   g.updateMatrixWorld(true);let mouth=g.localToWorld(new T.Vector3(0,egg?.18:butter?.11:n==='Harina'?.50:n==='Azúcar'?.34:.47,0));
   if(t>=.44&&!dropStart)dropStart=mouth.clone();
   payload.forEach((d,i)=>{let begin=.44+(powder?i*.0021:egg?i*.025:butter?0:i*.0055),u=(t-begin)/.14;d.visible=u>=0&&u<1;if(!d.visible)return;let source=butter||egg?dropStart||mouth:mouth;let landing=new T.Vector3(deposit.position.x+Math.sin(i*2.4)*.12,work.position.y+.29,work.position.z+deposit.position.z+Math.cos(i*2.4)*.10);d.position.copy(source).lerp(landing,u*u);if(egg&&i===0)d.scale.set(1,.45+u*.8,1);if(butter)d.rotation.z=.35*Math.sin(u*Math.PI)});
-  let fill=phase(t,.53,.72);deposit.visible=fill>0;deposit.scale.set(Math.max(.01,fill),butter?1:.30,Math.max(.01,fill));
+  let fill=phase(t,.48,.74);deposit.visible=fill>0;if(deposit.children&&deposit.children.length){deposit.children.forEach(ch=>ch.visible=fill>.02);deposit.scale.set(.82+.18*fill,.82+.18*fill,.82+.18*fill);}else{deposit.scale.set(Math.max(.01,fill),butter?1:.30,Math.max(.01,fill));}
  },()=>{effects.remove(...payload);payload.forEach(d=>d.geometry.dispose());payloadMat.dispose();g.rotation.z=0;busy=false;done()});return true;
 };
 window.kitchenCut=function(shape,done){
@@ -149,7 +157,7 @@ function resize(){let w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;re
    for(let {part,base,origin} of mixParts){let f=Math.max(0,1-progress);part.scale.copy(base).multiplyScalar(f);part.position.copy(origin);part.position.x*=f;part.position.z*=f;part.visible=f>.03;}
  }
  if(!ovenStart)glow.emissiveIntensity=stage===4&&baked?.25:0;
- if(!reduced){snow.forEach(s=>{s.position.y-=.008;if(s.position.y<2.65)s.position.y=4.7});lights.forEach((m,i)=>m.emissiveIntensity=1.0+.34*Math.sin(t*2.1+i));treeLightMats.forEach((m,i)=>m.emissiveIntensity=1.15+.45*Math.sin(t*3.2+i*1.3));starGlow.intensity=.85+.18*Math.sin(t*2.4)}
+ if(!reduced){snow.forEach(s=>{s.position.y-=.008;if(s.position.y<2.65)s.position.y=4.7});lights.forEach((m,i)=>m.emissiveIntensity=1.0+.34*Math.sin(t*2.1+i));treeLightMats.forEach((m,i)=>m.emissiveIntensity=1.15+.45*Math.sin(t*3.2+i*1.3));treeGlowLights.forEach((l,i)=>l.intensity=.32+.22*(1+Math.sin(t*3.0+i*1.6))*0.5);starGlow.intensity=.85+.18*Math.sin(t*2.4)}
  renderer.render(world,camera);requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);
