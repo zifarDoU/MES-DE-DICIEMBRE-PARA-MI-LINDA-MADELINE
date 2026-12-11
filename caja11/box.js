@@ -6,7 +6,7 @@ const cards=[
  {image:'panel-3.webp',title:'¡ACTION BEAM!',name:'Sorpresita 3',text:'¡ATAQUE DE AMOR! JSJSJS ♡. Este Shin-chan tiene una misión muy importante: hacer sonreír a mi niña bella.'},
  {image:'panel-4.webp',title:'Para mi Made ♡',name:'Sorpresita 4',text:'Un ramito virtual para mi copito de nieve. Te amito muchísimo, mi amorcito.'}
 ];
-const seen=new Set();let opened=false,ready=false,completed=false,current=null;const scene=$('scene'),cake=$('cake'),dialog=$('note'),audio=$('audio');
+const seen=new Set();let opened=false,ready=false,completed=false,current=null,transitioning=false;const scene=$('scene'),cake=$('cake'),dialog=$('note'),audio=$('audio');
 function send(action){if(parent!==window)parent.postMessage({channel:'am-caja11',action},'*')}
 function fit(){const stage=$('stage');$('scale').style.setProperty('--fit',String(Math.min(stage.clientWidth/600,stage.clientHeight/520,1.12)*.93));}
 new ResizeObserver(fit).observe($('stage'));fit();
@@ -18,7 +18,22 @@ function play(){audio.volume=.25;audio.play().then(()=>{$('music').textContent='
 $('music').onclick=()=>{if(audio.paused)play();else{audio.pause();$('music').textContent='♫ Música';$('music').setAttribute('aria-pressed','false');}};
 $('exit').onclick=()=>{audio.pause();if(parent!==window)send('exit');else location.href='../index.html';};
 function refresh(){ $('count').textContent=`${seen.size} de 4 sorpresitas · ${seen.size===4?'¡Ya puedes leer tu cartita!':'Toca los panelitos'}`; $('finish').disabled=seen.size!==4;document.querySelectorAll('[data-panel]').forEach(el=>el.querySelector('.inside').classList.toggle('seen',seen.has(+el.dataset.panel)));document.querySelectorAll('[data-note]').forEach(el=>{const i=+el.dataset.note;el.classList.toggle('seen',seen.has(i));el.textContent=cards[i].name+(seen.has(i)?' ✓':' ♡');});}
-function showNote(i){if(!ready||dialog.open)return;current=i;const c=cards[i];$('noteImage').src='imagenes/'+c.image;$('noteImage').alt=c.title;$('noteEyebrow').textContent=`SORPRESITA ${i+1} DE 4`;$('noteTitle').textContent=c.title;$('noteText').textContent=c.text;$('noteOkay').textContent='Guardar en mi corazoncito ♡';dialog.showModal();}
+const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Lift the physical paper from its matching panel, independent of which control was clicked.
+async function extractCard(i,final=false){
+ if(reducedMotion())return;
+ const source=final?$('cake'):document.querySelector(`[data-panel="${i}"] .inside`);
+ let r=source.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight||r.left>innerWidth||r.right<0){$('stage').scrollIntoView({block:'center',behavior:'instant'});r=source.getBoundingClientRect();}
+ if(final)r=$('cake').querySelector('.cake-top').getBoundingClientRect();
+ const w=Math.min(220,innerWidth*.58),h=w*(final?.72:1.08),x=Math.max(10,Math.min(innerWidth-10,r.left+r.width/2)),y=Math.max(10,Math.min(innerHeight-10,r.top+r.height/2));
+ const flyer=document.createElement('div');flyer.className='paper-flight'+(final?' envelope-flight':'');flyer.setAttribute('aria-hidden','true');flyer.style.cssText=`width:${w}px;height:${h}px;left:${innerWidth/2-w/2}px;top:${innerHeight/2-h/2}px`;
+ if(final){flyer.innerHTML='<div class="envelope-back"></div><div class="envelope-letter">Para mi niña bella ♡<span>✧</span></div><div class="envelope-pocket"></div><div class="envelope-flap"></div><div class="envelope-seal">♡</div>';}else{const c=cards[i];const im=document.createElement('img');im.src='imagenes/'+c.image;const title=document.createElement('strong');title.textContent=c.title;flyer.append(im,title);source.classList.add('lifting');}
+ document.body.append(flyer);const dx=x-innerWidth/2,dy=y-innerHeight/2,scale=Math.max(.15,Math.min(.8,r.width/w));
+ try{await flyer.animate([{transform:`translate(${dx}px,${dy}px) scale(${scale}) rotate(-8deg) rotateX(40deg)`,opacity:1},{transform:`translate(${dx*.65}px,${dy*.65-48}px) scale(${Math.min(.95,scale+.2)}) rotate(-9deg)`,offset:.35},{transform:'translate(0,0) scale(1) rotate(0deg)',opacity:1}],{duration:final?700:760,easing:'cubic-bezier(.2,.75,.25,1)',fill:'forwards'}).finished;
+ if(final){flyer.classList.add('unsealed');await new Promise(resolve=>setTimeout(resolve,780));}
+ }finally{flyer.remove();source.classList.remove('lifting');}
+}
+async function showNote(i){if(!ready||dialog.open||transitioning)return;transitioning=true;try{await extractCard(i);current=i;const c=cards[i];dialog.classList.remove('final-note');$('noteImage').hidden=false;$('noteImage').src='imagenes/'+c.image;$('noteImage').alt=c.title;$('noteEyebrow').textContent=`SORPRESITA ${i+1} DE 4`;$('noteTitle').textContent=c.title;$('noteText').textContent=c.text;$('noteOkay').textContent='Guardar en mi corazoncito ♡';dialog.showModal();}finally{transitioning=false;}}
 function closeNote(){if(dialog.open)dialog.close();}
 dialog.addEventListener('close',()=>{if(Number.isInteger(current)){seen.add(current);refresh();}current=null;});$('close').onclick=closeNote;$('noteOkay').onclick=closeNote;
 for(let i=0;i<4;i++){const b=document.createElement('button');b.dataset.note=i;b.textContent=cards[i].name+' ♡';b.onclick=()=>showNote(i);$('panelButtons').append(b);}
@@ -26,4 +41,4 @@ document.querySelectorAll('[data-panel]').forEach(el=>el.querySelector('.inside'
 function openBox(){if(opened)return;opened=true;$('open').disabled=true;$('open').textContent='Acercándonos…';if(audio.paused)play();const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches; $('stage').classList.add('approach');setTimeout(()=>{scene.classList.add('opened');$('open').textContent='Abriendo…';$('hint').textContent='Una cajita llena de cositas para ti ♡';setTimeout(()=>{ready=true;$('open').hidden=true;$('explore').hidden=false;refresh();},reduced?0:2000);},reduced?0:1200);}
 $('open').onclick=openBox;$('lid').onclick=openBox;
 $('candles').onclick=()=>{cake.classList.toggle('blown');$('candles').textContent=cake.classList.contains('blown')?'Encender velitas ✨':'Soplar velitas ✨';};
-$('finish').onclick=()=>{if(seen.size!==4||dialog.open)return;current='final';$('noteImage').src='imagenes/panel-4.webp';$('noteImage').alt='Shin-chan con flores';$('noteEyebrow').textContent='HECHO CON AMOR';$('noteTitle').textContent='Feliz 11 de diciembre, amor ♡';$('noteText').textContent='Mi amorcito, me encantó que me enseñaras esa cajita tan linda y quería hacerte una a mi manera. Espero que te guste esta pequeñita sorpresa. Te amito muchísimo, mi niña bella. ♡';$('noteOkay').textContent='Cerrar cartita ♡';dialog.showModal();if(!completed){completed=true;send('read');}$('finish').textContent='Volver a leer la cartita ♡';};
+$('finish').onclick=async()=>{if(seen.size!==4||dialog.open||transitioning)return;transitioning=true;try{await extractCard(0,true);current='final';dialog.classList.add('final-note');$('noteImage').hidden=true;$('noteImage').src='imagenes/panel-4.webp';$('noteImage').alt='Shin-chan con flores';$('noteEyebrow').textContent='HECHO CON AMOR';$('noteTitle').textContent='Feliz 11 de diciembre, amor ♡';$('noteText').textContent='Mi amorcito, me encantó que me enseñaras esa cajita tan linda y quería hacerte una a mi manera. Espero que te guste esta pequeñita sorpresa. Te amito muchísimo, mi niña bella. ♡';$('noteOkay').textContent='Cerrar cartita ♡';dialog.showModal();if(!completed){completed=true;send('read');}$('finish').textContent='Volver a leer la cartita ♡';}finally{transitioning=false;}};
