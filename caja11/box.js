@@ -30,14 +30,14 @@ async function extractCard(i,final=false){
  if(final){flyer.innerHTML='<div class="envelope-back"></div><div class="envelope-letter">Para mi niña bella ♡<span>✧</span></div><div class="envelope-pocket"></div><div class="envelope-flap"></div><div class="envelope-seal">♡</div>';}else{const c=cards[i];const im=document.createElement('img');im.src='imagenes/'+c.image;const title=document.createElement('strong');title.textContent=c.title;flyer.append(im,title);source.classList.add('lifting');}
  document.body.append(flyer);const dx=x-innerWidth/2,dy=y-innerHeight/2,scale=Math.max(.15,Math.min(.8,r.width/w));
  try{await flyer.animate([{transform:`translate(${dx}px,${dy}px) scale(${scale}) rotate(-8deg) rotateX(40deg)`,opacity:1},{transform:`translate(${dx*.65}px,${dy*.65-48}px) scale(${Math.min(.95,scale+.2)}) rotate(-9deg)`,offset:.35},{transform:'translate(0,0) scale(1) rotate(0deg)',opacity:1}],{duration:final?700:760,easing:'cubic-bezier(.2,.75,.25,1)',fill:'forwards'}).finished;
- if(final){flyer.classList.add('unsealed');await new Promise(resolve=>setTimeout(resolve,780));}
+ if(final){flyer.classList.add('unsealed');await new Promise(resolve=>setTimeout(resolve,860));}
  }finally{flyer.remove();source.classList.remove('lifting');}
 }
 async function showNote(i){if(!ready||dialog.open||transitioning)return;transitioning=true;try{await extractCard(i);current=i;const c=cards[i];dialog.classList.remove('final-note');$('noteImage').hidden=false;$('noteImage').src='imagenes/'+c.image;$('noteImage').alt=c.title;$('noteEyebrow').textContent=`SORPRESITA ${i+1} DE 4`;$('noteTitle').textContent=c.title;$('noteText').textContent=c.text;$('noteOkay').textContent='Guardar en mi corazoncito ♡';dialog.showModal();}finally{transitioning=false;}}
 function closeNote(){if(dialog.open)dialog.close();}
 dialog.addEventListener('close',()=>{if(Number.isInteger(current)){seen.add(current);refresh();}current=null;});$('close').onclick=closeNote;$('noteOkay').onclick=closeNote;
 for(let i=0;i<4;i++){const b=document.createElement('button');b.dataset.note=i;b.textContent=cards[i].name+' ♡';b.onclick=()=>showNote(i);$('panelButtons').append(b);}
-document.querySelectorAll('[data-panel]').forEach(el=>el.querySelector('.inside').onclick=()=>showNote(+el.dataset.panel));
+document.querySelectorAll('[data-panel]').forEach(el=>{const i=+el.dataset.panel; const btn=el.querySelector('.inside'); btn.onclick=()=>showNote(i); el.onclick=(ev)=>{ if(ev.target.closest('.inside')||ev.target===el) showNote(i); };});
 function openBox(){if(opened)return;opened=true;$('open').disabled=true;$('open').textContent='Acercándonos…';if(audio.paused)play();const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches; $('stage').classList.add('approach');setTimeout(()=>{scene.classList.add('opened');$('open').textContent='Abriendo…';$('hint').textContent='Una cajita llena de cositas para ti ♡';setTimeout(()=>{ready=true;$('open').hidden=true;$('explore').hidden=false;refresh();},reduced?0:2000);},reduced?0:1200);}
 $('open').onclick=openBox;$('lid').onclick=openBox;
 $('candles').onclick=()=>{cake.classList.toggle('blown');$('candles').textContent=cake.classList.contains('blown')?'Encender velitas ✨':'Soplar velitas ✨';};
