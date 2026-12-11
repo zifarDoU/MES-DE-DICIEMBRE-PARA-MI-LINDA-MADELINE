@@ -46,27 +46,27 @@
 @keyframes park434{0%{transform:translate3d(0,0,180px)}30%{transform:translate3d(0,0,245px)}65%{transform:translate3d(-250px,-228px,245px)}100%{transform:translate3d(-250px,-228px,-8px)}}
 @media(prefers-reduced-motion:reduce){.opened .lid{animation:none}}
 
+/* 4.3.6 — preserve depth; paint shadows on independent flat surfaces. */
+.stage::after{z-index:9;pointer-events:none;background:radial-gradient(ellipse at 48% 24%,#fff0bd20 0%,#ffc28313 46%,#7d392125 100%);box-shadow:inset 0 0 85px #6d38262c,inset 0 0 18px #fff0c430}
+.table,.cake,.scene,.scale{filter:none;transform-style:preserve-3d}
+.table{top:-128px;height:788px}
+.edge-front{top:788px}.edge-left,.edge-right{height:788px}
+.table-top{background:linear-gradient(110deg,#fff2cb35,#a8693529),repeating-linear-gradient(90deg,#d5a46e 0,#e8ba84 92px,#bf8958 93px,#d9a56e 96px);box-shadow:inset 0 0 0 5px #a9794b,inset 0 0 0 9px #e4b584}
+.table-edge{box-shadow:inset 0 -5px 8px #74472b36}
+.table-leg b{box-shadow:inset 0 -12px 18px #52311d28}
+.contact434{background:radial-gradient(ellipse,#51301f78 5%,#51301f35 48%,transparent 73%)}
+.table-shadow{transform:translateZ(-12px);background:radial-gradient(ellipse,#5f351f66 12%,#5f351f32 50%,transparent 73%)}
+.base{box-shadow:0 0 0 4px #2798c7,0 3px 8px #5b311d54}
+.inside{box-shadow:inset 0 0 0 3px #43a6d0,0 3px 8px #5e311d35}
+.cake-shadow436,.lid-shadow436{position:absolute;pointer-events:none;opacity:0;transition:opacity .45s;background:radial-gradient(ellipse,#63351f62 12%,#63351f30 50%,transparent 75%)}
+.cake-shadow436{left:233px;top:233px;width:134px;height:134px;transform:translateZ(1.5px)}
+.opened .cake-shadow436{opacity:1;transition-delay:.45s}
+.lid-shadow436{left:-70px;top:-102px;width:212px;height:212px;transform:translateZ(-12px);border-radius:12px;background:radial-gradient(ellipse,#63351f72 35%,#63351f25 65%,transparent 76%)}
+.opened .lid-shadow436{opacity:1;transition-delay:1.35s}
+/* Lid spans x=-60..132, y=-92..100, clear of the folded corner. Bottom of lip at -12, tabletop at -13. */
+.opened .lid{transform:translate3d(-264px,-296px,4px);animation:park436 1.8s ease-in-out both;transition:none;opacity:1}
+@keyframes park436{0%{transform:translate3d(0,0,180px)}22%{transform:translate3d(0,0,250px);animation-timing-function:ease-in-out}62%{transform:translate3d(-264px,-296px,250px);animation-timing-function:ease-in-out}100%{transform:translate3d(-264px,-296px,4px)}}
+.sparkles{opacity:.8;text-shadow:0 0 10px #ffe9b7,0 1px 4px #95643f}
+@media(prefers-reduced-motion:reduce){.opened .lid{animation:none;transform:translate3d(-264px,-296px,4px)}.cake-shadow436,.lid-shadow436{transition:none}}
 
-/* 4.3.5: warm polish, richer shadows, gentler lid landing */
-.stage::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse at 50% 20%,#fff1c24d 0%,transparent 45%),linear-gradient(180deg,#ffcf8a1f 0%,#ffbe7e2a 45%,#8f4d2f1f 100%);mix-blend-mode:screen}
-.stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;box-shadow:inset 0 0 120px #6d38261f,inset 0 -30px 90px #7a43261f, inset 0 0 18px #fff0c440}
-.room-back434{filter:saturate(1.05) brightness(1.02)}
-.room-back434 svg{filter:drop-shadow(0 18px 20px #6e3b281a)}
-.floor434{filter:saturate(1.04) brightness(1.01)}
-.table{filter:drop-shadow(0 18px 16px #6b3c2425)}
-.table-top{box-shadow:inset 0 0 0 5px #a9794b,inset 0 0 0 9px #e4b584,0 18px 28px #6d412628}
-.table-edge{box-shadow:0 3px 6px #74472b22}
-.table-leg b{box-shadow:inset 0 0 8px #ffffff12, 0 6px 8px #5a311b22}
-.table-shadow{background:radial-gradient(ellipse,#5f351f78 10%,#5f351f38 44%,transparent 72%);filter:blur(2px)}
-.base{box-shadow:0 0 0 4px #2798c7,0 16px 24px #5b311d3a}
-.panel .inside,.panel .outside{box-shadow:0 10px 20px #5e311d22,inset 0 0 0 3px #43a6d0}
-.fold-heart svg{filter:drop-shadow(0 5px 8px #5d2d1c24)}
-.cake{filter:drop-shadow(0 12px 16px #63331f32)}
-.cake-top{box-shadow:inset 0 0 0 3px #ee829c,0 10px 16px #6b3a2730}
-.sparkles{opacity:.82;text-shadow:0 0 12px #ffeab3,0 1px 4px #95643f}
-.gift{box-shadow:0 16px 48px #25141d88,inset 0 0 0 1px #b67d67}
-/* Lid: keep it a little above the table and ease into the parking spot to avoid clipping. */
-.opened .lid{transform:translate3d(-248px,-224px,16px);animation:park435 1.75s cubic-bezier(.36,.01,.2,1) both;transition:none}
-@keyframes park435{0%{transform:translate3d(0,0,180px) rotateZ(0deg)}18%{transform:translate3d(0,-22px,230px) rotateZ(-2deg)}58%{transform:translate3d(-248px,-224px,240px) rotateZ(-8deg)}82%{transform:translate3d(-248px,-224px,38px) rotateZ(-8deg)}100%{transform:translate3d(-248px,-224px,16px) rotateZ(-8deg)}}
-@media(max-width:540px){.table{filter:drop-shadow(0 14px 14px #6b3c2426)}.table-top{box-shadow:inset 0 0 0 4px #a9794b,inset 0 0 0 7px #e4b584,0 12px 18px #6d412626}.stage::after{box-shadow:inset 0 0 80px #6d382618,inset 0 -18px 60px #7a432618, inset 0 0 14px #fff0c438}}
-@media(prefers-reduced-motion:reduce){.opened .lid{animation:none;transform:translate3d(-248px,-224px,16px) rotateZ(-8deg)}}
+@media(max-width:540px){.approach .scale{transform:scale(calc(var(--fit,.75)*.90))}}
