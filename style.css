@@ -335,7 +335,7 @@ body.machinelove-theme[data-machine-phase="5"] #calendar header h1,body.machinel
 body.machinelove-theme #days .tile{transition:background .8s,border-color .8s,color .8s,transform .2s;box-shadow:2px 3px 0 #090a164d,0 5px 14px #07081245}
 body.machinelove-theme #days .tile.opened{box-shadow:0 0 10px var(--border441),2px 3px 0 #090a1650}
 body.machinelove-theme #player{transition:background .8s,border-color .8s;color:var(--panelink441)}
-body.machinelove-theme #player .record{background:radial-gradient(circle at center,#151722 0 19%,transparent 20%),repeating-radial-gradient(circle,#242332 0 3px,#11121b 4px 7px);border:2px solid var(--accent441);color:#ff304c;text-shadow:9px 0 #a5ed49;box-shadow:0 0 16px #bfa3fa33}
+body.machinelove-theme #player .record{background:radial-gradient(circle at center,#151722 0 19%,transparent 20%),repeating-radial-gradient(circle,#242332 0 3px,#11121b 4px 7px);border:2px solid var(--accent441);position:relative;font-size:0;color:transparent;text-shadow:none;box-shadow:0 0 16px #bfa3fa33}
 body.machinelove-theme .machine-flake{font-family:monospace;text-shadow:1px 1px #121321,0 0 8px var(--particle)}
 body.machinelove-theme .machine-heartflake{font-size:clamp(18px,2.4vw,26px)}
 body.machinelove-theme .theme-deco441{display:none}
@@ -355,3 +355,8 @@ body.machinelove-theme .machine-hud:not([hidden]){display:block;max-width:365px;
 body.machinelove-theme[data-machine-paused="true"] .machine-heart,body.machinelove-theme[data-machine-paused="true"] .machine-burst,body.machinelove-theme[data-machine-paused="true"] #calendar header h1{animation-play-state:paused}
 @media(max-width:650px){body.machinelove-theme #calendar header h1{font-size:clamp(1.85rem,7.5vw,3rem)}body.machinelove-theme .machine-hud{max-width:290px}.machine-dual{height:46px}.machine-heart{font-size:35px}.machine-status{font-size:9px}}
 @media(prefers-reduced-motion:reduce){body.machinelove-theme #calendar header h1,.machine-heart,.machine-burst{animation:none!important}body.machinelove-theme #days .tile,body.machinelove-theme #player,.machine-meter i{transition:none!important}}
+
+/* AM 4.4.5 — independent, centered dual hearts inside the player record. */
+body.machinelove-theme #player .record::before,body.machinelove-theme #player .record::after{content:"";position:absolute;top:50%;width:23px;height:23px;transform:translateY(-50%);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 22C10 20 1 14 1 7.5A5.8 5.8 0 0 1 12 5a5.8 5.8 0 0 1 11 2.5C23 14 14 20 12 22Z'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none}
+body.machinelove-theme #player .record::before{left:calc(50% - 25px);background:#ff304c}
+body.machinelove-theme #player .record::after{left:calc(50% + 2px);background:#a5ed49}
