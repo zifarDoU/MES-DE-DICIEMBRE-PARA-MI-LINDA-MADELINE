@@ -1,10 +1,30 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const cards=[
- {image:'panel-1.webp',title:'HEHE-HEH! ♡',name:'Sorpresita 1',text:'Una sorpresita para ti amorcito ♡. Vi la cajita que me enseñaste y quise hacerte una versión de ella, solo para ti.'},
- {image:'panel-2.webp',title:'Mi amorcito',name:'Sorpresita 2',text:'Me gusta hacer cositas para ti porque tú haces bonito mi mundo. Hasta los días más normales se vuelven especiales si estoy contigo.'},
- {image:'panel-3.webp',title:'¡ACTION BEAM!',name:'Sorpresita 3',text:'¡ATAQUE DE AMOR! JSJSJS ♡. Este Shin-chan tiene una misión muy importante: hacer sonreír a mi niña bella.'},
- {image:'panel-4.webp',title:'Para mi Made ♡',name:'Sorpresita 4',text:'Un ramito virtual para mi copito de nieve. Te amito muchísimo, mi amorcito.'}
+  {
+    "image": "panel-1.webp",
+    "title": "AMORCITOOO ♡",
+    "name": "Sorpresita 1",
+    "text": "Quería hacerte esta pequeñita sorpresa amorcito. Sé que no te lo esperabas, o tal vez si? SKJKSJ no sé amorcito pero espero te guste, quise hacerte una versión de ella, solo para ti."
+  },
+  {
+    "image": "panel-2.webp",
+    "title": "MI COPITO DE NIEVEE",
+    "name": "Sorpresita 2",
+    "text": "Me gusta hacer cositas para ti amor, aunque sean pequeñas; haces mi mundo muy bonito y te mereces todo lo bonito de este mundo. Los días más normales se vuelven especiales con tu sola presencia amor, eres especial para mi. ♡"
+  },
+  {
+    "image": "panel-3.webp",
+    "title": "FRESITAAAAA",
+    "name": "Sorpresita 3",
+    "text": "Esta tarjeta es para recalcar que me gustan las fresas y este Shin-chan básicamente nos representa a los dos amor JSJSJS te amito muchito mi vidita."
+  },
+  {
+    "image": "panel-4.webp",
+    "title": "Para mi Samanthita ♡",
+    "name": "Sorpresita 4",
+    "text": "Un ramito de fresitas (si amor otra vez KSJSKJS) para mi copito de nieve y mi espiritu de la navidad. Eres muy increible mi amorcito, espero que siempre tengas encuenta que aquí hay una personita que te ama con todo su corazoncito. ♡"
+  }
 ];
 const seen=new Set();let opened=false,ready=false,completed=false,current=null,transitioning=false;const scene=$('scene'),cake=$('cake'),dialog=$('note'),audio=$('audio');
 function send(action){if(parent!==window)parent.postMessage({channel:'am-caja11',action},'*')}
@@ -27,7 +47,7 @@ async function extractCard(i,final=false){
  if(final)r=$('cake').querySelector('.cake-top').getBoundingClientRect();
  const w=Math.min(220,innerWidth*.58),h=w*(final?.72:1.08),x=Math.max(10,Math.min(innerWidth-10,r.left+r.width/2)),y=Math.max(10,Math.min(innerHeight-10,r.top+r.height/2));
  const flyer=document.createElement('div');flyer.className='paper-flight'+(final?' envelope-flight':'');flyer.setAttribute('aria-hidden','true');flyer.style.cssText=`width:${w}px;height:${h}px;left:${innerWidth/2-w/2}px;top:${innerHeight/2-h/2}px`;
- if(final){flyer.innerHTML='<div class="envelope-back"></div><div class="envelope-letter">Para mi niña bella ♡<span>✧</span></div><div class="envelope-pocket"></div><div class="envelope-flap"></div><div class="envelope-seal">♡</div>';}else{const c=cards[i];const im=document.createElement('img');im.src='imagenes/'+c.image;const title=document.createElement('strong');title.textContent=c.title;flyer.append(im,title);source.classList.add('lifting');}
+ if(final){flyer.innerHTML='<div class="envelope-back"></div><div class="envelope-letter"><strong>OLA MI AMOOOR ♡</strong><small>DE NUEVO TE DIGOOOO, FELIZ 11 DE DICIEMBRE MI PRINCECITA DE NAVIDAAAD</small><span>✧</span></div><div class="envelope-pocket"></div><div class="envelope-flap"></div><div class="envelope-seal">♡</div>';}else{const c=cards[i];const im=document.createElement('img');im.src='imagenes/'+c.image;const title=document.createElement('strong');title.textContent=c.title;flyer.append(im,title);source.classList.add('lifting');}
  document.body.append(flyer);const dx=x-innerWidth/2,dy=y-innerHeight/2,scale=Math.max(.15,Math.min(.8,r.width/w));
  try{await flyer.animate([{transform:`translate(${dx}px,${dy}px) scale(${scale}) rotate(-8deg) rotateX(40deg)`,opacity:1},{transform:`translate(${dx*.65}px,${dy*.65-48}px) scale(${Math.min(.95,scale+.2)}) rotate(-9deg)`,offset:.35},{transform:'translate(0,0) scale(1) rotate(0deg)',opacity:1}],{duration:final?700:760,easing:'cubic-bezier(.2,.75,.25,1)',fill:'forwards'}).finished;
  if(final){
