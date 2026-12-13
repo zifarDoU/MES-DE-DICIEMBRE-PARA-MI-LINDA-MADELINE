@@ -21,3 +21,6 @@ dialog{background:repeating-linear-gradient(#fff7e8 0 29px,#f2e3cd 30px);}
 dialog p:not(.eyebrow){font-size:18px;line-height:1.7;text-align:left}
 dialog h2{text-wrap:balance}
 @media(max-width:600px){dialog p:not(.eyebrow){font-size:16px;line-height:1.6}}
+
+/* V4.4.18: valid red destinations, distinct from invalid labels. */
+#placement-zones{position:absolute;inset:0;z-index:2;pointer-events:none}#placement-zones i{position:absolute;width:9px;height:9px;border:1px solid #fff1e8;background:#d54b65b0;border-radius:50%;box-shadow:0 0 5px #ff9a9e;transform:translate(-50%,-50%)}#held.invalid{background:#fff6e8;border-color:#926b58;color:#79513f}
