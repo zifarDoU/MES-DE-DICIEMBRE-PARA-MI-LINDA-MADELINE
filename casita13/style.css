@@ -6,3 +6,18 @@
 
 /* V4.4.16 */
 .alternatives{flex-basis:100%;font-size:13px;color:#87654c}.alternatives summary{cursor:pointer;display:inline-block;padding:7px 13px;border:1px solid #c6a789;border-radius:14px}.alternatives>div{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:8px}.spot.edit{min-width:26px;min-height:26px}.spot.edit span{width:19px;height:19px;background:#f4e1bd88;border:1px solid #fff4df;box-shadow:none}.spot.edit small{top:50%;left:50%;transform:translate(-50%,-50%);padding:0;background:none;border:0;color:#573b32}.spot.source small{max-width:90px;white-space:normal;line-height:1.1;pointer-events:none}.spot.target span{width:31px;height:31px;border:2px dashed #fff8db;background:#a5cfa088}.spot.target small{color:#324c36}#held.valid{background:#e9f4dd;border-color:#91b680;color:#2f5537}#held.on-surface{transform:translate(-50%,-50%);padding:4px 9px;background:#e9f4ddbf;border:2px dashed #5f9d65;box-shadow:0 0 0 4px #e4ffcb55;font-size:20px}#held.invalid{background:#fff1e7;border-color:#d47471;color:#9c333c;font:12px Arial}.scene.night canvas{filter:saturate(1.15) contrast(1.08) brightness(.78) sepia(.07);transition:filter 1.2s}.scene.night::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px #28181d99;border-radius:inherit;z-index:2}.scene canvas{transition:filter 1.2s}
+
+/* V4.4.17 warm polish */
+canvas{filter:saturate(1.10) sepia(.14) brightness(1.03) contrast(1.02)}
+.scene{background:#b8846f;box-shadow:inset 0 0 0 1px #d3ad94,inset 0 0 70px #f1c18a22}
+.scene::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;border-radius:inherit;background:radial-gradient(circle at 25% 20%,#ffd6a31f,transparent 34%),radial-gradient(circle at 80% 16%,#ffd59b14,transparent 26%),linear-gradient(180deg,#ffdeb30f,#ffb46b10 55%,#9e502409)}
+.scene.night canvas{filter:saturate(1.18) contrast(1.08) brightness(.84) sepia(.14)}
+.spot.target span{background:#f1a0ab88;border:2px solid #fff0f2;box-shadow:0 0 0 4px #f0a0af66,0 0 18px #ffcad3}
+.spot.target small{color:#7a2231}
+#held.valid{background:#fff0f2;border-color:#d96b82;color:#8c3347}
+#held.on-surface{background:#fff0f2cc;border:2px dashed #d76a80;box-shadow:0 0 0 4px #ffd1d855;color:#8c3347}
+#held.invalid{background:#fff1e7;border-color:#d47471;color:#9c333c}
+dialog{background:repeating-linear-gradient(#fff7e8 0 29px,#f2e3cd 30px);}
+dialog p:not(.eyebrow){font-size:18px;line-height:1.7;text-align:left}
+dialog h2{text-wrap:balance}
+@media(max-width:600px){dialog p:not(.eyebrow){font-size:16px;line-height:1.6}}
