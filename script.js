@@ -450,13 +450,13 @@ $("minion-to-letter").onclick=showMinionReward;$("minion-return").onclick=()=>$(
 // V3.4.1: video temático por canción (Skies + Marshmallow + Ochame).
 const skiesVideo=$("skies-video"), skiesEnabled=$("skies-enabled");
 const themeLibrary={
- lovergirl:{id:"lovergirl",trackFile:"15.mp3",bodyClass:"lovergirl-theme",video:"assets/videos/lover-girl-theme.mp4?v=3980"},
- fromstart:{id:"fromstart",trackFile:"07.mp3",bodyClass:"fromstart-theme",video:"assets/videos/from-the-start-theme.mp4"},
- skies:{id:"skies",trackFile:"21.mp3",bodyClass:"skies-theme",video:"assets/videos/skies-forever-blue-theme.mp4",texts:[[".eyebrow","BAJO EL MISMO CIELO"],["h1","Mi cielo siempre será azul contigo"],[".intro","Sin importar dónde estemos, siempre compartiremos el mismo cielo. ♡"],["footer","En cualquier universo, A+M ♥"]]},
- marshmallow:{id:"marshmallow",trackFile:"18.mp3",bodyClass:"marshmallow-theme",video:"assets/videos/marshmallow-theme.mp4",texts:[[".eyebrow","UN DICIEMBRE MÁS DULCE"],["h1","Eres el dulce que nunca dejaría de comer <3"],[".intro","Un poquito de dulce no viene mal amor, hay muchos detallitos para ti. ♡"],["footer","Hecho especialmente para ti mi Madelinda ♥"]]},
- ochame:{id:"ochame",trackFile:"19.mp3",bodyClass:"ochame-theme",video:"assets/videos/ochame-kinou-theme.mp4",texts:[[".eyebrow","Eres mi memoria más preciada. <3"],["h1","Quiero que la alarma nunca suene mientras estoy contigo."],[".intro","Nunca podré olvidarte, eres mi memoria más preciada. ♡"],["footer","Hecho especialmente para ti mi Madelinda ♥"]]}
+ lovergirl:{id:"lovergirl",trackFile:"15.mp3",bodyClass:"lovergirl-theme",video:"https://zifardou.github.io/AM-ASSETS/videos/lover-girl-theme.mp4?v=3980"},
+ fromstart:{id:"fromstart",trackFile:"07.mp3",bodyClass:"fromstart-theme",video:"https://zifardou.github.io/AM-ASSETS/videos/from-the-start-theme.mp4"},
+ skies:{id:"skies",trackFile:"21.mp3",bodyClass:"skies-theme",video:"https://zifardou.github.io/AM-ASSETS/videos/skies-forever-blue-theme.mp4",texts:[[".eyebrow","BAJO EL MISMO CIELO"],["h1","Mi cielo siempre será azul contigo"],[".intro","Sin importar dónde estemos, siempre compartiremos el mismo cielo. ♡"],["footer","En cualquier universo, A+M ♥"]]},
+ marshmallow:{id:"marshmallow",trackFile:"18.mp3",bodyClass:"marshmallow-theme",video:"https://zifardou.github.io/AM-ASSETS/videos/marshmallow-theme.mp4",texts:[[".eyebrow","UN DICIEMBRE MÁS DULCE"],["h1","Eres el dulce que nunca dejaría de comer <3"],[".intro","Un poquito de dulce no viene mal amor, hay muchos detallitos para ti. ♡"],["footer","Hecho especialmente para ti mi Madelinda ♥"]]},
+ ochame:{id:"ochame",trackFile:"19.mp3",bodyClass:"ochame-theme",video:"https://zifardou.github.io/AM-ASSETS/videos/ochame-kinou-theme.mp4",texts:[[".eyebrow","Eres mi memoria más preciada. <3"],["h1","Quiero que la alarma nunca suene mientras estoy contigo."],[".intro","Nunca podré olvidarte, eres mi memoria más preciada. ♡"],["footer","Hecho especialmente para ti mi Madelinda ♥"]]}
 };
-for(const t of extraThemes441)themeLibrary[t.id]={id:t.id,trackFile:String(t.num).padStart(2,"0")+".mp3",bodyClass:t.id+"-theme",video:"assets/videos/"+t.video+".mp4"};
+for(const t of extraThemes441)themeLibrary[t.id]={id:t.id,trackFile:String(t.num).padStart(2,"0")+".mp3",bodyClass:t.id+"-theme",video:"https://zifardou.github.io/AM-ASSETS/videos/"+t.video+".mp4"};
 const themeHeader=$("calendar").querySelector("header");
 const themeTextRegistry=[
  {el:themeHeader.querySelector(".eyebrow"),values:{default:themeHeader.querySelector(".eyebrow").innerHTML,skies:"BAJO EL MISMO CIELO",marshmallow:"UN DICIEMBRE MÁS DULCE",ochame:"Eres mi memoria más preciada. <3",fromstart:"DESDE EL PRINCIPIO"}},
