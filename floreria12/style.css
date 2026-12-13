@@ -3,3 +3,14 @@
 dialog[open]{animation:letter-in .48s cubic-bezier(.2,.7,.3,1) both}@keyframes letter-in{from{opacity:0;transform:translateY(25px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
 
 #world3d{width:100%;height:auto;aspect-ratio:1100/540;object-fit:fill;touch-action:pan-y}.download{background:#e5eddd;border-color:#83977b;color:#405b47;font-weight:bold}.download:hover:not(:disabled){background:#d4e3ca} @media(max-width:600px){#world3d{aspect-ratio:1.16;height:auto;object-fit:fill}.controls .download{flex-basis:100%;max-width:250px}}
+
+
+/* V4.4.9 warm filter + letter polish */
+.scene{position:relative;isolation:isolate;background:linear-gradient(180deg,#c18b69,#b57a59 72%,#9c654c);box-shadow:inset 0 0 28px #8f51353d,0 18px 36px #6f3d2d20;}
+.scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,220,175,.14),rgba(255,181,133,.06) 45%,rgba(111,54,36,.12));mix-blend-mode:soft-light;z-index:3;}
+#world3d,#world{filter:saturate(1.06) sepia(.08) hue-rotate(-7deg) brightness(1.02) contrast(.98);}
+article{box-shadow:0 0 0 5px #a36e52,0 20px 50px #170c0b65,inset 0 0 36px #efc98f42;}
+dialog{box-shadow:0 14px 60px #0006,inset 0 0 34px rgba(249,209,170,.18);}
+#letterText{font-size:19px;line-height:1.78;}
+#letter h2{max-width:12ch;margin-inline:auto;}
+@media(max-width:600px){#letterText{font-size:17px;line-height:1.72;}}
