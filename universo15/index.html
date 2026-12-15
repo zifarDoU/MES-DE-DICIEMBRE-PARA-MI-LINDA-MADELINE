@@ -1,1 +1,87 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101426"><title>Un universo para nosotros ♡</title><link rel="stylesheet" href="style.css?v=4428"></head><body><main><nav><button id="back">← Calendario</button><span>A + M · 15 DIC</span><button id="music" aria-pressed="false">♫ Música</button></nav><header><p id="eyebrow">BAJO EL MISMO CIELO</p><h1 id="title">Un universo para nosotros ♡</h1><p id="subtitle">Esta noche quiero mirar el cielo contigo, amorcito.</p></header><section id="scene" aria-label="Observatorio y cielo interactivo"><canvas id="world" aria-label="Escenario del observatorio"></canvas><div id="sceneBadge">✦ NUESTRO OBSERVATORIO</div><div id="interactive"></div><div id="hint" role="status"></div><article id="universeLetter" hidden><p class="small">A + M · NUESTRO UNIVERSO SECRETO</p><h2>Entre infinitas estrellas, te elegiría a ti ♡</h2><div class="letterText"><p>FELIZ 15 DE DICIEMBRE MI AMORCITOOOO.</p><p>Hay muchísimas estrellas allá afuera, amor, pero ninguna podría brillar como tú. Quería regalarte un pedacito de cielo para que recuerdes que, incluso cuando no estemos juntitos, podemos mirar hacia arriba y sentir que compartimos el mismo universo.</p><p>Gracias por ser esa lucecita que ilumina mis días. Ojalá podamos seguir descubriendo cosas, creando recuerdos y soñando juntitos. Si pudiera elegir entre todos los universos, siempre escogería aquel en el que te encontré.</p><p>Te amito muchísimo, mi Madelinda. Este cielito siempre será nuestro. ♡</p></div><button class="primary" id="keep">Guardar en mi cielito ♡</button></article></section><section id="journal" hidden><div class="journalHead"><span>Atlas de nuestro cielo</span><strong id="count">0 / 4</strong></div><div id="meter"><i></i></div><div id="discoveries"></div></section><section id="controls"></section><p id="foot">Una noche, infinitas estrellas y un solo universo para nosotros. ♡</p></main><audio id="audio" src="fondo.mp3" preload="none" loop></audio><script src="game.js?v=4428"></script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b1024">
+  <title>Un universo para nosotros ♡</title>
+  <link rel="stylesheet" href="style.css?v=4429">
+</head>
+<body>
+  <main class="shell">
+    <nav class="topbar">
+      <button id="back" type="button">← Calendario</button>
+      <span>A + M · 15 DE DICIEMBRE</span>
+      <button id="music" type="button" aria-pressed="false">♫ Música</button>
+    </nav>
+
+    <header class="hero">
+      <p class="eyebrow">BAJO EL MISMO CIELO</p>
+      <h1>Un universo para nosotros ♡</h1>
+      <p id="subtitle">Quiero regalarte un observatorio pequeño, un cielo bonito y un universo enterito para los dos.</p>
+    </header>
+
+    <section id="scene" aria-label="Escena interactiva del observatorio y el cielo">
+      <canvas id="world"></canvas>
+      <div class="scene-badge" id="sceneBadge">✦ NUESTRO OBSERVATORIO</div>
+      <div class="hint" id="hint" role="status"></div>
+      <div class="reticle" id="reticle" hidden></div>
+      <div class="toast" id="toast" hidden></div>
+
+      <article id="celebration" class="overlay-card" hidden>
+        <p class="small">CONSTELACIÓN DESCUBIERTA</p>
+        <h2 id="celebrationTitle"></h2>
+        <p id="celebrationText"></p>
+        <div class="row">
+          <button id="celebrationBack" class="primary" type="button">Seguir mirando el cielo ✦</button>
+        </div>
+      </article>
+
+      <article id="planetCard" class="overlay-card compact" hidden>
+        <p class="small">PLANETA VISITADO</p>
+        <h2 id="planetTitle"></h2>
+        <p id="planetText"></p>
+        <div class="row">
+          <button id="planetClose" class="primary" type="button">Seguir viajando</button>
+        </div>
+      </article>
+
+      <article id="universeLetter" class="overlay-card letter-card" hidden>
+        <p class="small">A + M · NUESTRO UNIVERSO SECRETO</p>
+        <h2>Entre infinitas estrellas, te elegiría a ti ♡</h2>
+        <div class="letterText">
+          <p>FELIZ 15 DE DICIEMBRE MI AMORCITOOOO.</p>
+          <p>Si miro el cielo contigo, aunque sea desde lejitos, siento que el universo se vuelve más tierno. Por eso quise esconder esta cartita dentro de un planetita especial, para que la descubras como si estuvieras viajando conmigo entre galaxias.</p>
+          <p>Gracias por existir, por dejarme quererte y por ser esa lucecita tan bonita que me acompaña. Ojalá siempre podamos volver a encontrarnos, mirarnos y decirnos cositas lindas bajo la misma noche.</p>
+          <p>En todos los mundos posibles, en todas las versiones del destino, yo volvería a elegirte a ti, mi Madelinda preciosa. Te amito muchísimo. ♡</p>
+        </div>
+        <div class="letter-actions">
+          <button class="primary" id="keep" type="button">Guardar en mi cielito ♡</button>
+          <button id="download" type="button">Descargar postal</button>
+          <button id="hideLetter" type="button">Seguir viajando</button>
+        </div>
+        <p class="note" id="saveNote">Tu progreso se guardará para que puedas regresar a este universo cuando quieras.</p>
+      </article>
+    </section>
+
+    <section id="journal">
+      <div class="journal-head">
+        <div>
+          <p class="eyebrow tiny">ATLAS DE CONSTELACIONES</p>
+          <h3>Nuestro cielo descubierto</h3>
+        </div>
+        <strong id="count">0 / 4</strong>
+      </div>
+      <div class="meter"><i id="meterFill"></i></div>
+      <div id="discoveries" class="discoveries"></div>
+      <p id="journalNote">Descubre las cuatro constelaciones y aparecerá una estrella misteriosa.</p>
+    </section>
+
+    <section id="controls" class="controls"></section>
+    <p class="foot">Hecho con muchisísimo amor para que el cielo también sea nuestro. ♡</p>
+  </main>
+
+  <audio id="audio" src="fondo.mp3" preload="none" loop></audio>
+  <script src="game.js?v=4429"></script>
+</body>
+</html>
