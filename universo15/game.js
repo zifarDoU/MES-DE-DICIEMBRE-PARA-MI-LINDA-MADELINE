@@ -79,9 +79,9 @@ const traceState = {
 };
 
 const galaxyPlanets = [
-  { id:'rosa', name:'Planeta Rosita', text:'Un mundito rosita que gira suavecito, como una de esas noches que quisiera pasar contigo hablando bajito.', colorA:'#ffc7d4', colorB:'#a44c7f', x:0.24, y:0.34, r:0.075, drift:0.8 },
-  { id:'anillos', name:'Planeta de los anillitos', text:'Tiene anillos porque quería que pareciera delicado, brilloso y medio cursi, como nuestras cositas lindas.', colorA:'#f4dda7', colorB:'#8e6c4d', x:0.72, y:0.29, r:0.09, ring:true, drift:1.2 },
-  { id:'azul', name:'Planeta Azulito', text:'Este planetita es calmado y profundo; me recuerda a esas conversaciones contigo que me hacen sentir en paz.', colorA:'#9bd0ff', colorB:'#355a93', x:0.76, y:0.74, r:0.083, drift:0.7 },
+  { id:'rosa', name:'Planeta Rosita', text:'Un mundito rosita, gira suavecito, es como una de esas noches que quisiera pasar contigo bien abrazaditos.', colorA:'#ffc7d4', colorB:'#a44c7f', x:0.24, y:0.34, r:0.075, drift:0.8 },
+  { id:'anillos', name:'Planeta de los anillitos', text:'Mundito con anillos, ¿Tú sabes cómo llegaron?... Probablemente no pero aún así estos anillos son inseparables.', colorA:'#f4dda7', colorB:'#8e6c4d', x:0.72, y:0.29, r:0.09, ring:true, drift:1.2 },
+  { id:'azul', name:'Planeta Azulito', text:'Mundito azulito, transmite calma, paz... Me recuerda a la sensación reconfortante que es sentirte cerca de mí.', colorA:'#9bd0ff', colorB:'#355a93', x:0.76, y:0.74, r:0.083, drift:0.7 },
   { id:'special', name:'Planeta del corazón', text:'Aquí escondí tu cartita final, amorcito. ♡', colorA:'#ffedbe', colorB:'#cc8b4c', x:0.34, y:0.7, r:0.11, special:true, drift:1.05 }
 ];
 
@@ -147,7 +147,7 @@ let currentReview = -1;
 let visitedPlanets = new Set(state.visited || []);
 let letterRevealAt = 0;
 let letterRevealDone = false;
-let envelopeVisible=false, envelopeOpening=false, planetExitAt=0;
+let planetExitAt=0;
 let musicOn = false;
 let celebrationBurstAt = 0;
 let letterVisible = false;
@@ -174,18 +174,21 @@ function showToast(text, ms = 2600) {
   toastTimer = setTimeout(() => { toastEl.hidden = true; }, ms);
 }
 
-function toggleMusic(force) {
-  const next = typeof force === 'boolean' ? force : !musicOn;
-  musicOn = next;
-  musicBtn.setAttribute('aria-pressed', String(musicOn));
-  musicBtn.textContent = musicOn ? '♫ Pausar' : '♫ Música';
-  if (musicOn) {
-    audio.volume = 0.34;
-    audio.play().catch(() => { musicOn = false; musicBtn.textContent = '♫ Música'; musicBtn.setAttribute('aria-pressed','false'); });
-  } else {
-    audio.pause();
-  }
+// Attempt autoplay, then retry on the first ordinary interaction if the browser blocks it.
+let musicWanted=true, musicAttempt=0;
+function syncMusic(){musicOn=!audio.paused;musicBtn.setAttribute('aria-pressed',String(musicOn));musicBtn.textContent=musicOn?'♫ Pausar':'♫ Música';}
+function toggleMusic(force){
+  musicWanted=typeof force==='boolean'?force:!musicWanted;
+  const ticket=++musicAttempt;
+  if(!musicWanted){audio.pause();syncMusic();return;}
+  audio.volume=.34;
+  audio.play().then(()=>{if(ticket===musicAttempt)syncMusic();}).catch(()=>{if(ticket===musicAttempt)syncMusic();});
 }
+audio.addEventListener('play',syncMusic);audio.addEventListener('pause',syncMusic);
+function retryMusic(e){if(musicWanted&&audio.paused&&!e.target.closest('#music,#back'))toggleMusic(true);}
+document.addEventListener('pointerdown',retryMusic,true);
+document.addEventListener('keydown',retryMusic,true);
+// Explicit music button always works, including after an autoplay rejection.
 
 let audioCtx = null;
 function magicSound(type = 'constellation') {
@@ -210,8 +213,8 @@ function magicSound(type = 'constellation') {
   } catch {}
 }
 
-$('back').onclick = () => send('exit');
-musicBtn.onclick = () => toggleMusic();
+$('back').onclick = () => {toggleMusic(false);send('exit');};
+musicBtn.onclick = () => toggleMusic(audio.paused);
 $('celebrationBack').onclick = () => {
   $('celebration').hidden = true;
   currentReview = -1;traceState.review=false;
@@ -232,7 +235,6 @@ $('keep').onclick = () => {
 };
 $('download').onclick = downloadPostal;
 $('hideLetter').onclick = () => { letterVisible=false; exitPlanet(); updateUI(); };
-$('envelopeOpen').onclick=()=>{if(!envelopeVisible||envelopeOpening||!state.secretSeen||!foundAll())return;envelopeOpening=true;$('envelopeOpen').classList.add('opening');magicSound('letter');setTimeout(()=>{if(mode==='envelope'&&envelopeOpening)revealLetter();},reducedMotion?20:850);};
 
 function resize() {
   const rect = canvas.getBoundingClientRect();
@@ -726,13 +728,19 @@ function drawGalaxy(t){
   if(planetFocus&&!planetExitAt&&focusP>=1&&!planetPresented){let p=planetFocus;visitedPlanets.add(p.id);save();planetPresented=true;mode='galaxy';if(p.special){letterRevealAt=timeNow();letterRevealDone=false;magicSound('letter');mode='letter';$('planetCard').hidden=true;}else{$('planetTitle').textContent=p.name;$('planetText').textContent=p.text;$('planetCard').hidden=false;}updateUI();}
 }
 function drawLetterReveal(t){
- drawGalaxy(t);if(!planetFocus)return;const p=clamp((t-letterRevealAt)/(reducedMotion?80:1350)),q=ease(p),cx=W*.5,cy=H*.51,r=Math.min(W,H)*.34;
- drawRadial(cx,cy,r*(1+q),'rgba(255,214,137,.26)','transparent');
- for(let i=0;i<38;i++){const a=i*Math.PI*2/38,xx=16*Math.pow(Math.sin(a),3)/18,yy=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/18;drawStar(cx+xx*r*(.25+q*1.12),cy+yy*r*(.25+q*1.12),1.6*DPR,'#ffe5a8',q*.9);}
- if(p>.22){const a=ease((p-.22)/.78),w=Math.min(W*(W/DPR<=640?.56:.46),240*DPR)*a,h=w/1.55;ctx.save();ctx.translate(cx,cy);ctx.globalAlpha=a;roundedRectPath(-w/2,-h/2,w,h,8*DPR);ctx.fillStyle='#e8c28a';ctx.fill();ctx.strokeStyle='#b38450';ctx.lineWidth=2*DPR;ctx.beginPath();ctx.moveTo(-w/2,-h/2);ctx.lineTo(0,h*.12);ctx.lineTo(w/2,-h/2);ctx.stroke();ctx.restore();}
- if(p>=1&&!letterRevealDone){letterRevealDone=true;envelopeVisible=true;envelopeOpening=false;mode='envelope';updateUI();$('envelopeOpen').focus({preventScroll:true});}
+ drawGalaxy(t);if(!planetFocus)return;
+ const p=clamp((t-letterRevealAt)/(reducedMotion?80:1850)),q=ease(Math.min(1,p/.70)),cx=W*.5,cy=H*.51,r=Math.min(W,H)*.34;
+ const pulse=1+Math.sin(p*Math.PI*3)*.045, size=r*(.22+.90*q)*pulse;
+ drawRadial(cx,cy,r*(1+q),'rgba(255,214,137,.30)','transparent');
+ // Golden heart traced by converging stars, then a gentle bloom before the letter opens.
+ const points=Array.from({length:72},(_,i)=>{const a=i*Math.PI*2/72;return [cx+16*Math.pow(Math.sin(a),3)/18*size,cy-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/18*size];});
+ const n=Math.max(2,Math.floor(points.length*Math.min(1,p/.50)));
+ ctx.save();ctx.lineWidth=2.4*DPR;ctx.strokeStyle='rgba(255,224,162,.9)';ctx.shadowColor='#ffcf80';ctx.shadowBlur=12*DPR;ctx.beginPath();points.slice(0,n).forEach((v,i)=>i?ctx.lineTo(...v):ctx.moveTo(...v));if(n===points.length)ctx.closePath();ctx.stroke();ctx.restore();
+ for(let i=0;i<n;i+=2)drawStar(...points[i],(1.4+.8*q)*DPR,'#ffe5a8',.9);
+ if(p>.60){let glow=ease((p-.60)/.40);drawRadial(cx,cy,r*(.8+glow),'rgba(255,237,191,.48)','transparent',glow);}
+ if(p>=1&&!letterRevealDone){letterRevealDone=true;revealLetter();}
 }
-function exitPlanet(){envelopeVisible=false;envelopeOpening=false;letterVisible=false;$('planetCard').hidden=true;planetExitAt=planetFocus?timeNow():0;mode='galaxy';updateUI();}
+function exitPlanet(){letterVisible=false;$('planetCard').hidden=true;planetExitAt=planetFocus?timeNow():0;mode='galaxy';updateUI();}
 const ocularBuffer=document.createElement('canvas');
 function drawOcularTransition(t){
  const p=clamp((t-ocularTransitionAt)/(reducedMotion?100:1600));
@@ -782,7 +790,6 @@ function render(now) {
     case 'flight': drawFlight(now); break;
     case 'galaxy': drawGalaxy(now); break;
     case 'letter': drawLetterReveal(now); break;
-    case 'envelope': drawGalaxy(now); break;
     default: drawRoom(now);
   }
   requestAnimationFrame(render);
@@ -828,7 +835,7 @@ function controlButton(text, fn, cls = '') {
 
 function updateControls() {
   controlsEl.replaceChildren();
-  controlsEl.hidden=letterVisible||!$('celebration').hidden||!!planetFocus||['letter','envelope','flight','scope'].includes(mode);
+  controlsEl.hidden=letterVisible||!$('celebration').hidden||!!planetFocus||['letter','flight','scope'].includes(mode);
   if(controlsEl.hidden)return;
   if(mode==='galaxy'&&!planetFocus&&state.letterOpened){
     controlsEl.append(controlButton('Volver a mi carta ♡',()=>{revealLetter();$('scene').scrollIntoView({block:'nearest'});},'primary'));
@@ -873,20 +880,18 @@ function updateHintByMode() {
     setHint('Déjate llevar...');
   } else if (mode === 'galaxy') {
     setHint(planetExitAt?'Regresando a nuestro universo…':planetFocus?'Acercándonos a un mundito…':'Arrastra el universo y toca un planeta para descubrirlo.');
-  } else if(mode==='envelope'){setHint('Toca el sobre doradito para abrir tu cartita.');
   } else if (mode === 'letter') {
-    setHint('La cartita está apareciendo desde el planeta especial...');
+    setHint('Hay algo que guardé en este corazoncito para ti…');
   }
 }
 
-function updateUI() {if(mode!=='galaxy'&&mode!=='letter'&&mode!=='envelope'){letterVisible=false;$('planetCard').hidden=true;planetFocus=null;planetPresented=false;}
+function updateUI() {if(mode!=='galaxy'&&mode!=='letter'){letterVisible=false;$('planetCard').hidden=true;planetFocus=null;planetPresented=false;}
   $('scene').dataset.mode=mode;
   $('scene').classList.toggle('celebrating',!$('celebration').hidden);
   $('scene').classList.toggle('planet-reading',!$('planetCard').hidden);$('scene').classList.toggle('letter-reading',letterVisible);
   reticleEl.hidden = true;
-  $('sceneBadge').textContent = mode==='flight'?'✦ VIAJE ESTELAR':mode==='map'?'✦ CONSTELACIONES · '+state.found.length+'/4':mode==='galaxy'&&!planetFocus ? '✦ PLANETAS · '+visitedPlanets.size+'/4' : (mode === 'galaxy' || mode === 'letter' || mode === 'envelope') ? '✦ NUESTRO UNIVERSO SECRETO' : mode === 'trace' || mode === 'review' || mode === 'map' ? '✦ VISIÓN DEL TELESCOPIO' : '✦ NUESTRO OBSERVATORIO';
+  $('sceneBadge').textContent = mode==='flight'?'✦ VIAJE ESTELAR':mode==='map'?'✦ CONSTELACIONES · '+state.found.length+'/4':mode==='galaxy'&&!planetFocus ? '✦ PLANETAS · '+visitedPlanets.size+'/4' : (mode === 'galaxy' || mode === 'letter') ? '✦ NUESTRO UNIVERSO SECRETO' : mode === 'trace' || mode === 'review' || mode === 'map' ? '✦ VISIÓN DEL TELESCOPIO' : '✦ NUESTRO OBSERVATORIO';
   $('universeLetter').hidden = !letterVisible;
-  $('envelopeOpen').hidden=!(mode==='envelope'&&envelopeVisible);if(!envelopeOpening)$('envelopeOpen').classList.remove('opening');
   $('keep').disabled = state.saved;
   $('keep').textContent = state.saved ? 'Ya guardadito ♡' : 'Guardar en mi cielito ♡';
   $('saveNote').textContent = state.saved ? (storageOK?'Guardadito. Cuando regreses, tu universo seguirá esperándote aquí. ♡':'No se pudo guardar en este navegador. Conserva tu postal.') : 'Tu progreso se guardará para que puedas regresar a este universo cuando quieras.';
@@ -984,7 +989,6 @@ function revealLetter() {
   save();
   $('universeLetter').hidden = false;
   $('planetCard').hidden = true;
-  envelopeVisible=false;envelopeOpening=false;
   mode='galaxy';
   updateUI();
   $('letterBody').scrollTop=0;
@@ -1128,8 +1132,8 @@ function downloadPostal() {
 
 if (state.secretSeen) mode = 'galaxy';
 document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||envelopeOpening)return;
-  if(letterVisible||!$('planetCard').hidden||mode==='envelope')exitPlanet();
+  if(e.key!=='Escape')return;
+  if(letterVisible||!$('planetCard').hidden||mode==='letter')exitPlanet();
   else if(mode==='trace'||mode==='review')$('celebrationBack').click();
   else if(mode==='galaxy'&&!planetFocus){mode='map';updateUI();}
   else if(mode==='map'){mode='room';updateUI();}
@@ -1137,5 +1141,6 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();
 });
 save();updateUI();
+toggleMusic(true);
 if(state.saved)send('read');
 requestAnimationFrame(render);

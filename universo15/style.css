@@ -241,3 +241,11 @@ button.primary:hover{background:linear-gradient(180deg,#ffe0b1,#e5bb78)}
  .hero{margin:8px 0 12px}.hero h1{font-size:34px;margin:3px}
  #scene{height:clamp(380px,calc(100dvh - 235px),620px)}
 }
+
+/* 4.4.36: the heart opens directly into the letter. */
+#universeLetter{animation:heartLetterOpen .78s cubic-bezier(.18,.78,.25,1) both;transform-origin:50% 50%}
+@keyframes heartLetterOpen{0%{opacity:0;transform:translateX(-50%) scale(.64);clip-path:inset(46% 12% 46% 12% round 22px)}45%{opacity:1}100%{opacity:1;transform:translateX(-50%) scale(1);clip-path:inset(0 round 22px)}}
+#letterBody{padding:4px 12px 10px 4px;outline:none;scrollbar-width:thin}
+#letterBody:focus-visible{outline:1px solid #e4c28a77;outline-offset:-1px;border-radius:6px}
+#universeLetter .letterText p:first-child{font-weight:400;color:inherit}
+@media(prefers-reduced-motion:reduce){#universeLetter{animation:none}}
