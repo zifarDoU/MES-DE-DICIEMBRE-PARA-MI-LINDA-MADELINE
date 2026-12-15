@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1024">
   <title>Un universo para nosotros ♡</title>
-  <link rel="stylesheet" href="style.css?v=4434">
+  <link rel="stylesheet" href="style.css?v=4435">
 </head>
 <body>
   <main class="shell">
@@ -28,7 +28,7 @@
       <div class="reticle" id="reticle" hidden></div>
       <div class="toast" id="toast" hidden></div>
 
-      <article id="celebration" class="overlay-card" hidden>
+      <article id="celebration" aria-live="polite" class="overlay-card" hidden>
         <p class="small">CONSTELACIÓN DESCUBIERTA</p>
         <h2 id="celebrationTitle"></h2>
         <p id="celebrationText"></p>
@@ -64,9 +64,10 @@
           <button id="download" type="button">Descargar postal</button>
           <button id="hideLetter" type="button">Seguir viajando</button>
         </div>
-        <p class="note" id="saveNote">Tu progreso se guardará para que puedas regresar a este universo cuando quieras.</p>
+        <p class="note" id="saveNote" role="status">Tu progreso se guardará para que puedas regresar a este universo cuando quieras.</p>
       </article>
     </section>
+    <section id="controls" class="controls" aria-label="Acciones de la escena"></section>
     <section id="journal">
       <div class="journal-head">
         <div>
@@ -80,11 +81,11 @@
       <p id="journalNote">Descubre las cuatro constelaciones y aparecerá una estrella misteriosa.</p>
     </section>
 
-    <section id="controls" class="controls"></section>
-    <p class="foot">Hecho con muchisísimo amor para que el cielo también sea nuestro. ♡</p>
+
+    <p class="foot">Hecho con muchísimo amor para que el cielo también sea nuestro. ♡</p>
   </main>
 
   <audio id="audio" src="fondo.mp3" preload="none" loop></audio>
-  <script src="game.js?v=4434"></script>
+  <script src="game.js?v=4435"></script>
 </body>
 </html>

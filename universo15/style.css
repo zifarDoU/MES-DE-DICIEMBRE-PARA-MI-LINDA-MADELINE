@@ -205,3 +205,39 @@ button.primary:hover{background:linear-gradient(180deg,#ffe0b1,#e5bb78)}
  #universeLetter .letter-actions button{padding:10px 3px}
  #letterBody{padding:0 5px}
 }
+
+/* 4.4.35 */
+#scene.celebrating .hint,#scene.celebrating .scene-badge,
+#scene[data-mode="envelope"] .hint{display:none}
+#scene #celebration{top:50%;right:3%;bottom:auto;transform:translateY(-50%);max-height:90%;overflow:auto}
+#scene .hint{width:max-content;max-width:94%;background:#0d1126e8;line-height:1.4}
+#scene .scene-badge{background:#0d1126cb}
+#controls{gap:8px;margin-top:12px}
+#controls button{min-height:42px;font-size:14px}
+#controls:empty{display:none}
+#count{white-space:nowrap}
+#universeLetter{margin:0}
+#scene[data-mode="map"] #world{cursor:pointer;touch-action:pan-y}
+#scene[data-mode="trace"] #world{cursor:crosshair}
+#scene[data-mode="galaxy"] #world,#scene[data-mode="room"] #world{cursor:grab}
+#scene[data-mode="galaxy"] #world:active,#scene[data-mode="room"] #world:active{cursor:grabbing}
+@media(max-width:700px){
+ #scene #celebration{top:auto;bottom:3%;left:5%;right:auto;transform:none;max-height:44%;width:90%;padding:12px;text-align:center}
+ #celebration .small{display:none}
+ #celebration h2{font-size:20px;margin:0 0 5px}
+ #celebration .row{margin-top:9px}
+ #celebration button{padding:9px 12px;font-size:14px}
+ #scene .hint{font-size:12px}
+ .hero p#subtitle{font-size:14px}
+ #controls button{font-size:13px;padding:9px 11px}
+ #journal{padding:13px}
+ .discoveries{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .discoveries button .disc-top{flex-wrap:wrap;gap:5px}
+ .discoveries button .meta strong{overflow-wrap:anywhere}
+ .journal-head h3{font-size:21px}
+}
+@media(max-width:380px){.topbar span{display:none}}
+@media(min-width:701px) and (max-height:850px){
+ .hero{margin:8px 0 12px}.hero h1{font-size:34px;margin:3px}
+ #scene{height:clamp(380px,calc(100dvh - 235px),620px)}
+}
