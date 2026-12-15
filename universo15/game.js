@@ -15,8 +15,8 @@ const musicBtn = $('music');
 const audio = $('audio');
 
 const preview = new URLSearchParams(location.search).get('preview') === '15';
-const STORAGE_KEY = 'am-universo15-v4429' + (preview ? '-preview' : '');
-const LEGACY_KEY = 'am-universo15-v1' + (preview ? '-preview' : '');
+const STORAGE_KEY = 'am-universo15-v4431' + (preview ? '-preview' : '');
+const FALLBACK_KEYS = [STORAGE_KEY, 'am-universo15-v4430' + (preview ? '-preview' : ''), 'am-universo15-v4429' + (preview ? '-preview' : ''), 'am-universo15-v1' + (preview ? '-preview' : '')];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const defs = [
@@ -40,8 +40,8 @@ const defs = [
     center: [0.72, 0.33],
     scale: 0.125,
     msg: 'Mi niña dulce, hasta las estrellas me recuerdan a ti.',
-    pts: [[0,-1.05],[-0.25,-0.78],[-0.55,-0.62],[-0.86,-0.18],[-0.75,0.38],[-0.35,0.92],[0.02,1],[0.39,0.92],[0.77,0.36],[0.86,-0.18],[0.56,-0.62],[0.28,-0.78],[0,-1.05]],
-    decoration: [[-0.28,-1.15],[-0.06,-0.9],[0.12,-1.16],[0.34,-0.94]]
+    pts: [[0,-0.98],[-0.18,-0.83],[-0.42,-0.72],[-0.69,-0.32],[-0.74,0.06],[-0.61,0.45],[-0.35,0.82],[0.02,1],[0.39,0.81],[0.64,0.43],[0.76,0.03],[0.69,-0.32],[0.42,-0.73],[0.18,-0.83],[0,-0.98]],
+    decoration: [[-0.42,-1.08],[-0.18,-1.2],[-0.02,-1.02],[0.18,-1.21],[0.42,-1.06],[0,-1.3]]
   },
   {
     id: 'moon',
@@ -101,31 +101,22 @@ function loadState() {
     secretReady: false,
     secretSeen: false,
     letterOpened: false,
-    saved: false
+    saved: false,
+    visited: []
   };
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
+    for (const key of FALLBACK_KEYS) {
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
       const parsed = JSON.parse(raw);
       return {
-        openDome: !!parsed.openDome,
+        openDome: !!(parsed.openDome ?? parsed.open),
         found: Array.isArray(parsed.found) ? [...new Set(parsed.found.filter(n => Number.isInteger(n) && n >= 0 && n < defs.length))] : [],
-        secretReady: !!parsed.secretReady,
-        secretSeen: !!parsed.secretSeen,
-        letterOpened: !!parsed.letterOpened,
-        saved: !!parsed.saved
-      };
-    }
-    const legacy = localStorage.getItem(LEGACY_KEY);
-    if (legacy) {
-      const parsed = JSON.parse(legacy);
-      return {
-        openDome: !!parsed.open,
-        found: Array.isArray(parsed.found) ? [...new Set(parsed.found.filter(n => Number.isInteger(n) && n >= 0 && n < defs.length))] : [],
-        secretReady: Array.isArray(parsed.found) && parsed.found.length === defs.length,
-        secretSeen: !!parsed.secret,
-        letterOpened: !!parsed.read,
-        saved: !!parsed.read
+        secretReady: !!(parsed.secretReady ?? (Array.isArray(parsed.found) && parsed.found.length === defs.length)),
+        secretSeen: !!(parsed.secretSeen ?? parsed.secret),
+        letterOpened: !!(parsed.letterOpened ?? parsed.read),
+        saved: !!(parsed.saved ?? parsed.read),
+        visited: Array.isArray(parsed.visited) ? [...new Set(parsed.visited.filter(Boolean))] : []
       };
     }
   } catch {}
@@ -133,7 +124,7 @@ function loadState() {
 }
 
 const state = loadState();
-state.secretReady=state.found.length===defs.length;state.secretSeen=state.secretReady&&state.secretSeen;state.letterOpened=state.secretSeen&&state.letterOpened;state.saved=state.letterOpened&&state.saved;
+state.secretReady=state.found.length===defs.length;state.secretSeen=state.secretReady&&state.secretSeen;state.letterOpened=state.secretSeen&&state.letterOpened;state.saved=state.letterOpened&&state.saved;state.visited=Array.isArray(state.visited)?state.visited:[];
 
 let mode = state.secretSeen ? 'galaxy' : (state.openDome || state.found.length ? 'map' : 'room');
 let W = 1, H = 1, DPR = 1;
@@ -148,12 +139,14 @@ let lastTime = 0;
 let toastTimer = null;
 let hintText = '';
 let currentReview = -1;
-let visitedPlanets = new Set();
+let visitedPlanets = new Set(state.visited || []);
+let letterRevealAt = 0;
+let letterRevealDone = false;
 let musicOn = false;
 let celebrationBurstAt = 0;
 let letterVisible = false;
 
-let storageOK=true;function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));storageOK=true;}catch{storageOK=false;}return storageOK;}
+let storageOK=true;function save(){try{state.visited=[...visitedPlanets];localStorage.setItem(STORAGE_KEY,JSON.stringify(state));storageOK=true;}catch{storageOK=false;}return storageOK;}
 
 function send(action) {
   if (parent !== window) {
@@ -186,6 +179,29 @@ function toggleMusic(force) {
   } else {
     audio.pause();
   }
+}
+
+let audioCtx = null;
+function magicSound(type = 'constellation') {
+  if (reducedMotion) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const notes = type === 'secret' ? [392, 523.25, 659.25, 783.99] : type === 'letter' ? [329.63, 493.88, 659.25] : [392, 587.33, 783.99];
+    const now = audioCtx.currentTime;
+    notes.forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = i % 2 ? 'triangle' : 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, now + i * 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.08, now + i * 0.08 + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + (type === 'secret' ? 0.48 : 0.3));
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(now + i * 0.08);
+      osc.stop(now + i * 0.08 + (type === 'secret' ? 0.55 : 0.36));
+    });
+  } catch {}
 }
 
 $('back').onclick = () => send('exit');
@@ -228,6 +244,28 @@ function lerp(a,b,t){ return a + (b-a)*t; }
 function ease(t){ t = clamp(t); return t*t*(3-2*t); }
 function dist(a,b){ return Math.hypot(a[0]-b[0], a[1]-b[1]); }
 function timeNow(){ return performance.now(); }
+
+function miniConstellationSVG(def) {
+  const pts = def.pts;
+  const xs = pts.map(p=>p[0]), ys = pts.map(p=>p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const width = maxX - minX || 1, height = maxY - minY || 1;
+  const scale = 24 / Math.max(width, height);
+  const map = ([x,y]) => [10 + (x - minX) * scale + (24 - width * scale) / 2, 10 + (y - minY) * scale + (24 - height * scale) / 2];
+  const paths = [];
+  let chunk = [];
+  pts.forEach((pt, i) => {
+    if (i === 0 || (def.breaks || []).includes(i)) {
+      if (chunk.length) paths.push(chunk), chunk = [];
+    }
+    chunk.push(map(pt));
+  });
+  if (chunk.length) paths.push(chunk);
+  const segments = paths.map(seg => `M ${seg.map(p => p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L ')}`).join(' ');
+  const stars = pts.map(pt => { const [x,y] = map(pt); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.8" fill="#fff8ec"/>`; }).join('');
+  const extra = def.id === 'berry' ? '<path d="M16 8 Q18 4 20 8 M17 9 Q15 4 12 8" stroke="#9dd59f" stroke-width="1.8" fill="none" stroke-linecap="round"/>' : '';
+  return `<svg viewBox="0 0 44 44" aria-hidden="true"><path d="${segments}" fill="none" stroke="${def.color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>${stars}${extra}</svg>`;
+}
 
 function pointFromEvent(e) {
   const rect = canvas.getBoundingClientRect();
@@ -373,17 +411,21 @@ function drawRoom(t,approach=0){
   // Telescope. All leg feet, joints, optical tube, lens and ocular occupy world coordinates.
   let pivot=[0,1.50,.17],rear=[-.50,1.57,1.18],front=[.68,2.82,-1.24],dir=V.unit(V.sub(front,rear)),along=(p,s)=>V.add(p,V.mul(dir,s));
   for(let a of [0,2.094,4.188]){let foot=[Math.cos(a)*1.05,.045,.17+Math.sin(a)*1.05];floorShadow(foot[0],foot[2],.22,.18);cylinder3(foot,pivot,.085,.10,'#bc9361',12);cylinder3(foot,V.add(foot,[0,.13,0]),.12,.10,'#523d34',12);}
-  floorShadow(.05,.2,.75,.54);cylinder3([0,.72,.17],pivot,.085,.15,'#775d50',16);cylinder3([0,1.40,.17],[0,1.67,.17],.26,.23,'#b78c55',20);cylinder3(rear,front,.25,.37,'#d5bd95',32);for(let s of [.18,.77,1.6])cylinder3(along(rear,s),along(rear,s+.12),.31+s*.018,.31+s*.018,'#9b7345',28);cylinder3(along(front,-.18),along(front,.17),.43,.43,'#9b774c',32);cylinder3(along(front,.171),along(front,.181),.345,.345,'#233b53',32,true,.15);cylinder3(along(front,.182),along(front,.19),.245,.245,'#527a91',28,true,.2);cylinder3(along(rear,-.31),rear,.12,.17,'#574a43',24);cylinder3(along(rear,-.42),along(rear,-.31),.18,.18,'#302b31',24);cylinder3(along(rear,-.435),along(rear,-.425),.115,.115,'#4c7793',24,true,.3);cylinder3([.19,1.43,.33],[.54,1.43,.33],.07,.07,'#b78c59',12);cylinder3([.54,1.43,.33],[.60,1.43,.33],.13,.13,'#5a443f',16);
+  floorShadow(.05,.2,.75,.54);cylinder3([0,.72,.17],pivot,.085,.15,'#775d50',16);cylinder3([0,1.40,.17],[0,1.67,.17],.26,.23,'#b78c55',20);cylinder3(rear,front,.25,.37,'#d5bd95',32);for(let s of [.18,.77,1.6])cylinder3(along(rear,s),along(rear,s+.12),.31+s*.018,.31+s*.018,'#9b7345',28);cylinder3(along(front,-.18),along(front,.17),.43,.43,'#9b774c',32);cylinder3(along(front,.171),along(front,.181),.345,.345,'#1c3148',32,true,.18);cylinder3(along(front,.182),along(front,.19),.245,.245,'#6ca0bd',28,true,.28);cylinder3(along(front,.189),along(front,.197),.21,.21,'#d8f4ff',28,true,.18);cylinder3(along(rear,-.31),rear,.12,.17,'#574a43',24);cylinder3(along(rear,-.42),along(rear,-.31),.18,.18,'#302b31',24);cylinder3(along(rear,-.435),along(rear,-.425),.115,.115,'#4c7793',24,true,.3);cylinder3([.19,1.43,.33],[.54,1.43,.33],.07,.07,'#b78c59',12);cylinder3([.54,1.43,.33],[.60,1.43,.33],.13,.13,'#5a443f',16);
   // Work desk, maps, books, brass lamp and lever mounted on its own box.
   for(let x of [2.0,3.06])for(let z of [-1.05,.13]){floorShadow(x,z,.13,.13);box3(x,0,z,.12,.91,.12,'#654634');}box3(2.53,.91,-.46,1.35,.13,1.48,'#a77750');box3(2.29,1.04,-.32,.53,.025,.64,'#e4d1a7');for(let j=0;j<3;j++)box3(2.96,1.04+j*.09,-.87,.36,.083,.50,['#7c4956','#9f7a4f','#4e6370'][j]);cylinder3([2.98,1.04,-.12],[2.98,1.12,-.12],.19,.19,'#a78250');cylinder3([2.98,1.1,-.12],[2.98,1.52,-.12],.045,.045,'#aa8050');cylinder3([2.98,1.43,-.12],[2.98,1.68,-.12],.30,.12,'#e1bb7a',24,true,.45);box3(2.05,1.04,.06,.30,.12,.29,'#674f49');let leverBase=[2.05,1.16,.06],leverTip=[2.05+lerp(-.16,.17,domeOpen),1.60,.09];cylinder3(leverBase,leverTip,.039,.039,'#bdb096',12);cylinder3(V.add(leverTip,[-.075,0,0]),V.add(leverTip,[.075,0,0]),.09,.09,'#b64d58',16);
-  // Left bookcase/cabinet, star chart on the curved wall.
+  // Left bookcase/cabinet, star chart on the curved wall, small rug for warmth.
+  floorShadow(-.25,-.65,.9,.42);
+  for(let i=0;i<2;i++)meshFace(Array.from({length:36},(_,j)=>[Math.cos(j*Math.PI/18)*(1.15-i*.16),.018+i*.002,-.68+Math.sin(j*Math.PI/18)*(.62-i*.1)]),i?'#4e3342':'#76506a',.15);
   box3(-2.75,0,-.7,1.05,1.14,.65,'#815737');box3(-2.75,1.14,-.7,1.17,.09,.75,'#b68b5c');for(let i=0;i<6;i++)box3(-3.10+i*.13,1.23,-.72,.10,.35+(i%3)*.06,.31,['#9f6268','#788a84','#ad8758'][i%3]);box3(-2.35,1.22,-.65,.30,.05,.42,'#ead4ab');
   // Camera at human height, with a small orbit and a genuine perspective projection.
   roomYaw=lerp(roomYaw,roomYawTarget,reducedMotion?1:.09);const intro=reducedMotion?1:ease((t-roomEntered)/1500);let a=roomYaw-.13*(1-intro);let eye=[Math.sin(a)*9.2,3.18+.25*(1-intro),Math.cos(a)*9.2],target=[0,2.00,-.4];let ocular=along(rear,-.44);let f=V.unit(V.sub(target,eye)),right=V.unit(V.cross(f,[0,1,0])),up=V.cross(right,f),focal=Math.min(W/9.3,H/6.2)*9.1;let proj=p=>{let q=V.sub(p,eye),z=V.dot(q,f);return [W*.5+V.dot(q,right)*focal/z,H*.53-V.dot(q,up)*focal/z,z]};
   let pp=roomMesh.map(o=>{let p=o.p.map(proj),n=V.unit(V.cross(V.sub(o.p[1],o.p[0]),V.sub(o.p[2],o.p[0]))),lit=.63+.31*Math.abs(V.dot(n,V.unit([-.7,.9,.55])))+o.em*.2;let c=parseInt(o.c.slice(1),16);let col=`rgb(${Math.min(255,Math.round((c>>16)*lit+12))},${Math.min(255,Math.round(((c>>8)&255)*lit+6))},${Math.min(255,Math.round((c&255)*lit+3))})`;return {p,z:p.reduce((s,v)=>s+v[2],0)/p.length,col};}).filter(o=>o.p.every(p=>p[2]>.1)).sort((a,b)=>b.z-a.z);
   for(let o of pp){ctx.fillStyle=o.col;ctx.beginPath();o.p.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill();ctx.strokeStyle=o.col;ctx.lineWidth=.7;ctx.stroke();}
-  let lp=proj([2.98,1.54,-.12]);drawRadial(lp[0],lp[1],Math.max(28,focal/lp[2]*.8),'rgba(255,193,109,.25)','transparent');let le=proj(leverTip),te=proj(pivot),oc=proj(ocular);ocularScreen=oc;
+  let lp=proj([2.98,1.54,-.12]);drawRadial(lp[0],lp[1],Math.max(28,focal/lp[2]*.8),'rgba(255,193,109,.25)','transparent');let le=proj(leverTip),te=proj(pivot),oc=proj(ocular),lensFront=proj(along(front,.194));ocularScreen=oc;
   setHotspot('lever',le[0],le[1],Math.max(22*DPR,focal/le[2]*.28));setHotspot('telescope',te[0],te[1],Math.max(55*DPR,focal/te[2]*.9));
+  drawRadial(lensFront[0]-6*DPR,lensFront[1]-6*DPR,Math.max(16*DPR,focal/lensFront[2]*.6),'rgba(212,244,255,.32)','transparent');
+  drawStar(lensFront[0]+2*DPR,lensFront[1]-2*DPR,1.6*DPR,'#f6ffff',.9);
   let hs=state.openDome?roomHotspots.telescope:roomHotspots.lever;drawRadial(hs.x,hs.y,hs.r*.9,'rgba(255,225,165,.12)','transparent',.7+.3*Math.sin(t*.004));
 }
 
@@ -479,25 +521,42 @@ function drawMap(t) {
   const allFound = state.found.length === defs.length;
   if (allFound) {
     const { cx, cy, r } = viewCircle();
-    const revealProgress = mysteryRevealAt ? clamp((t - mysteryRevealAt) / 1800) : 1;
-    defs.forEach(def => {
+    const revealProgress = mysteryRevealAt ? clamp((t - mysteryRevealAt) / 2200) : 1;
+    defs.forEach((def, idx) => {
       const p = constellationPixels(def, 1);
       const anchor = p[Math.floor(p.length / 2)];
-      ctx.strokeStyle = `rgba(255,223,175,${0.18 + 0.55 * revealProgress})`;
-      ctx.lineWidth = 1.3 * DPR;
+      ctx.strokeStyle = `rgba(255,223,175,${0.15 + 0.62 * revealProgress})`;
+      ctx.lineWidth = (1.2 + 1.4 * revealProgress) * DPR;
+      ctx.setLineDash([6 * DPR, 10 * DPR]);
+      ctx.lineDashOffset = -t * 0.03 * (idx + 1);
       ctx.beginPath();
       ctx.moveTo(anchor[0], anchor[1]);
       ctx.lineTo(cx, cy);
       ctx.stroke();
     });
-    const mystR = (18 + 10 * revealProgress) * DPR;
-    drawRadial(cx, cy, mystR * 3.1, 'rgba(255,221,169,.45)', 'rgba(255,255,255,0)', 1);
-    drawStar(cx, cy, mystR * 0.42, '#ffe8a8', 1);
-    drawStar(cx, cy, mystR * 0.22, '#fff8da', 1);
+    ctx.setLineDash([]);
+    const pulse = 0.72 + 0.28 * Math.sin(t * 0.008);
+    const halo = (24 + 18 * revealProgress) * DPR;
+    for (let i = 0; i < 3; i++) drawRadial(cx, cy, halo * (1.5 + i * 0.45), i===0 ? 'rgba(255,232,164,.42)' : i===1 ? 'rgba(198,171,255,.24)' : 'rgba(108,178,255,.18)', 'rgba(255,255,255,0)', 0.95);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(t * 0.0003);
+    ctx.strokeStyle = `rgba(255,240,197,${0.28 + 0.4 * revealProgress})`;
+    ctx.lineWidth = 1.2 * DPR;
+    for (let i = 0; i < 8; i++) {
+      ctx.rotate(Math.PI / 4);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -halo * (1.15 + 0.12 * pulse));
+      ctx.stroke();
+    }
+    ctx.restore();
+    drawStar(cx, cy, halo * 0.24, '#fff8d7', 1);
+    drawStar(cx, cy, halo * 0.14, '#ffe8a8', 1);
     ctx.fillStyle = '#fff4d8';
     ctx.textAlign = 'center';
     ctx.font = `${14 * DPR}px Georgia`;
-    ctx.fillText('estrella misteriosa', cx, cy + mystR * 2.1);
+    ctx.fillText('estrella misteriosa', cx, cy + halo * 1.45);
   }
 }
 
@@ -518,14 +577,28 @@ function drawTrace(t) {
   if(celebrationBurstAt&&traceState.review){let u=clamp((t-celebrationBurstAt)/1400);if(u<1){let {cx,cy,r}=viewCircle();for(let i=0;i<25;i++){let a=i*2.399;drawStar(cx+Math.cos(a)*r*u*.85,cy+Math.sin(a)*r*u*.85,2.4*DPR,def.color,1-u);}}}
 
   if (def.id === 'berry' && def.decoration) {
-    if(traceState.review){const {cx,cy,r}=viewCircle(),scale=r*.60;ctx.strokeStyle='#a1df9b';ctx.lineWidth=1.6*DPR;ctx.beginPath();for(let i=0;i<def.decoration.length;i++){let p=def.decoration[i];i?ctx.lineTo(cx+p[0]*scale,cy+p[1]*scale):ctx.moveTo(cx+p[0]*scale,cy+p[1]*scale)}ctx.stroke();}
+    const { cx, cy, r } = viewCircle();
+    const scale = r * 0.60;
+    ctx.save();
+    ctx.strokeStyle = '#9dd59f';
+    ctx.lineWidth = 2 * DPR;
+    ctx.lineCap = 'round';
+    const leaves = [
+      [[-0.34,-1.05],[-0.18,-1.24],[0,-1.04]],
+      [[0,-1.02],[0.18,-1.25],[0.35,-1.04]],
+      [[-0.08,-1.07],[0,-1.34],[0.1,-1.07]]
+    ];
+    leaves.forEach(seg => {
+      ctx.beginPath();
+      seg.forEach((p, i) => i ? ctx.lineTo(cx + p[0] * scale, cy + p[1] * scale) : ctx.moveTo(cx + p[0] * scale, cy + p[1] * scale));
+      ctx.stroke();
+    });
     def.decoration.forEach((pt, idx) => {
-      const { cx, cy, r } = viewCircle();
-      const scale = r * (def.id==='initials'?.43:.60);
       const x = cx + pt[0] * scale;
       const y = cy + pt[1] * scale;
-      drawStar(x, y, (idx % 2 ? 1.8 : 2.2) * DPR, '#97dd8e', 0.9);
+      drawStar(x, y, (idx % 2 ? 1.7 : 2.05) * DPR, '#97dd8e', 0.92);
     });
+    ctx.restore();
   }
 }
 
@@ -535,19 +608,22 @@ function drawFlight(t) {
   const centerX = W * 0.5;
   const centerY = H * 0.52;
   const warp = ease(p);
-  drawRadial(centerX, centerY, Math.min(W,H)*(0.25 + 0.5*warp), 'rgba(141,105,221,.38)', 'rgba(255,255,255,0)', 1);
-  drawRadial(centerX, centerY, Math.min(W,H)*(0.15 + 0.32*warp), 'rgba(255,211,152,.28)', 'rgba(255,255,255,0)', 1);
+  drawRadial(centerX, centerY, Math.min(W,H)*(0.25 + 0.54*warp), 'rgba(141,105,221,.38)', 'rgba(255,255,255,0)', 1);
+  drawRadial(centerX, centerY, Math.min(W,H)*(0.18 + 0.36*warp), 'rgba(255,211,152,.28)', 'rgba(255,255,255,0)', 1);
   for (let i = 0; i < galaxyStars.length; i++) {
     const s = galaxyStars[i];
-    const angle = s.tw * Math.PI * 2;
-    const len = (0.08 + warp * 0.62) * (20 + s.r * 36) * DPR;
-    const x = W * s.x;
-    const y = H * s.y;
-    ctx.strokeStyle = `rgba(248,241,223,${0.2 + s.a * 0.6})`;
-    ctx.lineWidth = (0.8 + s.r * 0.5) * DPR;
+    const depth = (((s.tw * 997) % 1) + p * (1.8 + s.a * 2.4)) % 1;
+    const ang = s.x * Math.PI * 2;
+    const dist = (1 - depth);
+    const radius = Math.pow(dist, 2.2) * Math.min(W, H) * 0.62;
+    const x = centerX + Math.cos(ang) * radius;
+    const y = centerY + Math.sin(ang) * radius * 0.62;
+    const len = (10 + (1 - dist) * 120 * warp) * DPR;
+    ctx.strokeStyle = `rgba(${220 + Math.round(20*s.a)},${225 + Math.round(20*s.a)},255,${0.18 + 0.72 * (1 - dist)})`;
+    ctx.lineWidth = (0.5 + (1 - dist) * 2.4) * DPR;
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.lineTo(x - Math.cos(angle) * len, y - Math.sin(angle) * len);
+    ctx.lineTo(centerX + (x - centerX) * (1 + len / Math.max(8, radius)), centerY + (y - centerY) * (1 + len / Math.max(8, radius)));
     ctx.stroke();
   }
   ctx.fillStyle = `rgba(255,245,225,${0.1 + p * 0.7})`;
@@ -561,6 +637,7 @@ function drawFlight(t) {
   if (p >= 1) {
     state.secretSeen = true;
     save();
+    magicSound('secret');
     mode = 'galaxy';
     updateUI();
   }
@@ -568,14 +645,87 @@ function drawFlight(t) {
 
 let galaxyPan=[0,0],galaxyDrag=null,planetFocus=null,planetAt=0,planetPresented=false;
 const sphereCache=new Map();
-function sphereSprite(pl,t){const frame=reducedMotion?0:Math.floor(t/320)%40,key=pl.id+':'+frame;if(sphereCache.has(key))return sphereCache.get(key);const size=176,im=document.createElement('canvas');im.width=im.height=size;let c=im.getContext('2d'),data=c.createImageData(size,size),hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)],a=hex(pl.colorA),b=hex(pl.colorB),rot=frame*Math.PI/20;for(let y=0;y<size;y++)for(let x=0;x<size;x++){let u=(x+.5-size/2)/(size/2-1),v=(y+.5-size/2)/(size/2-1),q=u*u+v*v;if(q>1)continue;let z=Math.sqrt(1-q),lon=Math.atan2(u,z)+rot,lat=Math.asin(v),noise=.52+.20*Math.sin(lat*17+Math.sin(lon*4)*1.9)+.12*Math.sin(lon*7+lat*13)+.08*Math.cos(lon*17-lat*20),light=.18+.82*Math.max(0,-u*.52-v*.48+z*.70),rim=Math.pow(1-z,4)*.18,idx=(y*size+x)*4;for(let k=0;k<3;k++)data.data[idx+k]=Math.min(255,(a[k]*(.45+noise*.55)+b[k]*(.55-noise*.55))*light+rim*a[k]);data.data[idx+3]=Math.min(255,(1-q)*size*155);}c.putImageData(data,0,0);sphereCache.set(key,im);if(sphereCache.size>28)sphereCache.delete(sphereCache.keys().next().value);return im;}
+function sphereSprite(pl,t){const frame=reducedMotion?0:Math.floor(t/280)%48,key=pl.id+':'+frame;if(sphereCache.has(key))return sphereCache.get(key);const size=176,im=document.createElement('canvas');im.width=im.height=size;let c=im.getContext('2d'),data=c.createImageData(size,size),hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)],a=hex(pl.colorA),b=hex(pl.colorB),rot=frame*Math.PI/24;for(let y=0;y<size;y++)for(let x=0;x<size;x++){let u=(x+.5-size/2)/(size/2-1),v=(y+.5-size/2)/(size/2-1),q=u*u+v*v;if(q>1)continue;let z=Math.sqrt(1-q),lon=Math.atan2(u,z)+rot,lat=Math.asin(v),noise=.52+.20*Math.sin(lat*17+Math.sin(lon*4)*1.9)+.12*Math.sin(lon*7+lat*13)+.08*Math.cos(lon*17-lat*20),cloud=.5+.5*Math.sin(lon*5-lat*8+rot*2),light=.18+.82*Math.max(0,-u*.52-v*.48+z*.70),rim=Math.pow(1-z,4)*.18,idx=(y*size+x)*4;for(let k=0;k<3;k++){let base=(a[k]*(.45+noise*.55)+b[k]*(.55-noise*.55))*light+rim*a[k];base += cloud*(pl.special?12:pl.id==='azul'?10:6)*(z*.35);data.data[idx+k]=Math.min(255,base);}data.data[idx+3]=Math.min(255,(1-q)*size*155);}c.putImageData(data,0,0);sphereCache.set(key,im);if(sphereCache.size>32)sphereCache.delete(sphereCache.keys().next().value);return im;}
 const dust=createStars(900,8430);
-function drawGalaxy(t){drawSceneFrame();let cx=W*(.51+galaxyPan[0]*.35),cy=H*(.50+galaxyPan[1]*.35),R=Math.min(W,H)*.63;drawRadial(cx,cy,R*1.2,'rgba(108,63,164,.46)','transparent');drawRadial(cx+R*.4,cy-R*.25,R*.85,'rgba(69,111,193,.28)','transparent');drawRadial(cx-R*.35,cy+R*.18,R*.65,'rgba(208,110,160,.18)','transparent');drawBackgroundStars(galaxyStars,t,1);ctx.save();ctx.translate(cx,cy);ctx.rotate(-.38);for(let i=0;i<dust.length;i++){let s=dust[i],r=Math.sqrt(s.x)*R,ang=(i%3)*Math.PI*2/3+r/R*5.6+(s.y-.5)*.95;ctx.fillStyle=i%3===0?'#e6b2ca':i%3===1?'#b2b4f9':'#f4dcb1';ctx.globalAlpha=.15+s.a*.48;ctx.beginPath();ctx.arc(Math.cos(ang)*r,Math.sin(ang)*r*.45,(.35+s.r*.46)*DPR,0,Math.PI*2);ctx.fill();}ctx.restore();drawRadial(cx,cy,R*.28,'rgba(255,220,172,.5)','transparent');
+function drawGalaxy(t){
+  drawSceneFrame();
+  let cx=W*(.51+galaxyPan[0]*.35),cy=H*(.50+galaxyPan[1]*.35),R=Math.min(W,H)*.63;
+  drawRadial(cx,cy,R*1.2,'rgba(108,63,164,.46)','transparent');
+  drawRadial(cx+R*.4,cy-R*.25,R*.85,'rgba(69,111,193,.28)','transparent');
+  drawRadial(cx-R*.35,cy+R*.18,R*.65,'rgba(208,110,160,.18)','transparent');
+  drawBackgroundStars(galaxyStars,t,1);
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(-.38);
+  for(let i=0;i<dust.length;i++){
+    let s=dust[i],r=Math.sqrt(s.x)*R,ang=(i%3)*Math.PI*2/3+r/R*5.6+(s.y-.5)*.95;
+    ctx.fillStyle=i%3===0?'#e6b2ca':i%3===1?'#b2b4f9':'#f4dcb1';ctx.globalAlpha=.15+s.a*.48;
+    ctx.beginPath();ctx.arc(Math.cos(ang)*r,Math.sin(ang)*r*.45,(.35+s.r*.46)*DPR,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();ctx.globalAlpha=1;drawRadial(cx,cy,R*.28,'rgba(255,220,172,.5)','transparent');
   const focusP=planetFocus?ease((t-planetAt)/(reducedMotion?50:1700)):0;
-  galaxyPlanets.forEach((pl,i)=>{let x=(pl.x+galaxyPan[0]+Math.sin(t*.00028+i)*.012)*W,y=(pl.y+galaxyPan[1]+Math.cos(t*.00034+i)*.015)*H,r=pl.r*Math.min(W,H)*1.12;if(planetFocus){if(pl!==planetFocus){ctx.globalAlpha=1-focusP;}else{x=lerp(x,W*.5,focusP);y=lerp(y,H*.51,focusP);r=lerp(r,Math.min(W,H)*.34,focusP);}}pl._px=x;pl._py=y;pl._pr=r;ctx.save();ctx.translate(x,y);drawRadial(0,0,r*(pl.special?2.1:1.5),pl.special?'rgba(255,218,138,.22)':'rgba(135,169,255,.12)','transparent');if(pl.ring){ctx.save();ctx.rotate(-.29);for(let j=0;j<5;j++){ctx.strokeStyle=`rgba(238,213,174,${.26+j*.09})`;ctx.lineWidth=2*DPR;ctx.beginPath();ctx.ellipse(0,0,r*(1.42+j*.105),r*(.34+j*.034),0,Math.PI,2*Math.PI);ctx.stroke();}ctx.restore();}ctx.drawImage(sphereSprite(pl,t),-r,-r,r*2,r*2);if(pl.ring){ctx.save();ctx.rotate(-.29);for(let j=0;j<5;j++){ctx.strokeStyle=`rgba(238,213,174,${.35+j*.09})`;ctx.lineWidth=2*DPR;ctx.beginPath();ctx.ellipse(0,0,r*(1.42+j*.105),r*(.34+j*.034),0,0,Math.PI);ctx.stroke();}ctx.restore();}if(pl.special){ctx.font=`${r*.51}px Georgia`;ctx.textAlign='center';ctx.fillStyle='#fff0cb';ctx.fillText('♡',0,r*.17);for(let j=0;j<9;j++){let a=j*6.283/9+t*.00045;drawStar(Math.cos(a)*r*1.25,Math.sin(a)*r*.95,1.3*DPR,'#ffdf9c',.7);}}ctx.restore();ctx.globalAlpha=1;});
-  if(planetFocus&&focusP>=1&&!planetPresented){let p=planetFocus;planetPresented=true;mode='galaxy';if(p.special)revealLetter();else{$('planetTitle').textContent=p.name;$('planetText').textContent=p.text;$('planetCard').hidden=false;}updateUI();}
+  galaxyPlanets.forEach((pl,i)=>{
+    let x=(pl.x+galaxyPan[0]+Math.sin(t*.00028+i)*.012)*W,y=(pl.y+galaxyPan[1]+Math.cos(t*.00034+i)*.015)*H,r=pl.r*Math.min(W,H)*1.12;
+    if(planetFocus){if(pl!==planetFocus){ctx.globalAlpha=1-focusP;}else{x=lerp(x,W*.5,focusP);y=lerp(y,H*.51,focusP);r=lerp(r,Math.min(W,H)*.34,focusP);}}
+    pl._px=x;pl._py=y;pl._pr=r;
+    ctx.save();ctx.translate(x,y);
+    drawRadial(0,0,r*(pl.special?2.25:1.6),pl.special?'rgba(255,218,138,.24)':'rgba(135,169,255,.14)','transparent');
+    drawRadial(-r*.2,-r*.16,r*.95,'rgba(255,255,255,.08)','transparent');
+    if(pl.ring){ctx.save();ctx.rotate(-.29);for(let j=0;j<5;j++){ctx.strokeStyle=`rgba(238,213,174,${.26+j*.09})`;ctx.lineWidth=2*DPR;ctx.beginPath();ctx.ellipse(0,0,r*(1.42+j*.105),r*(.34+j*.034),0,Math.PI,2*Math.PI);ctx.stroke();}ctx.restore();}
+    ctx.drawImage(sphereSprite(pl,t),-r,-r,r*2,r*2);
+    ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1.1*DPR;ctx.beginPath();ctx.arc(0,0,r*0.98,0,Math.PI*2);ctx.stroke();
+    if(pl.ring){ctx.save();ctx.rotate(-.29);for(let j=0;j<5;j++){ctx.strokeStyle=`rgba(238,213,174,${.35+j*.09})`;ctx.lineWidth=2*DPR;ctx.beginPath();ctx.ellipse(0,0,r*(1.42+j*.105),r*(.34+j*.034),0,0,Math.PI);ctx.stroke();}ctx.restore();}
+    if(pl.special){ctx.font=`${r*.51}px Georgia`;ctx.textAlign='center';ctx.fillStyle='#fff0cb';ctx.fillText('♡',0,r*.17);for(let j=0;j<9;j++){let a=j*6.283/9+t*.00045;drawStar(Math.cos(a)*r*1.25,Math.sin(a)*r*.95,1.3*DPR,'#ffdf9c',.7);}}
+    ctx.restore();ctx.globalAlpha=1;
+  });
+  if(planetFocus&&focusP>=1&&!planetPresented){let p=planetFocus;planetPresented=true;mode='galaxy';if(p.special){letterRevealAt=timeNow();letterRevealDone=false;magicSound('letter');mode='letter';$('planetCard').hidden=true;}else{$('planetTitle').textContent=p.name;$('planetText').textContent=p.text;$('planetCard').hidden=false;}updateUI();}
 }
-function drawOcularTransition(t){const p=clamp((t-ocularTransitionAt)/(reducedMotion?100:2100));drawRoom(t);let spot=ocularScreen||[W*.48,H*.56],q=ease(p),scale=1+q*7;const copy=document.createElement('canvas');copy.width=W;copy.height=H;copy.getContext('2d').drawImage(canvas,0,0);ctx.fillStyle='#050811';ctx.fillRect(0,0,W,H);ctx.drawImage(copy,lerp(0,W*.5-spot[0]*scale,q),lerp(0,H*.53-spot[1]*scale,q),W*scale,H*scale);if(p>.48){ctx.save();ctx.globalAlpha=ease((p-.48)/.52);drawScopeViewBackground(t);ctx.restore();}if(p>=1){mode='map';updateUI();}}
+function drawLetterReveal(t){
+  drawGalaxy(t);
+  if(!planetFocus) return;
+  const p = clamp((t - letterRevealAt) / (reducedMotion ? 120 : 2200));
+  const q = ease(p);
+  const cx = W * 0.5, cy = H * 0.51, baseR = Math.min(W,H) * 0.34;
+  drawRadial(cx, cy, baseR * (1.2 + q * 1.2), 'rgba(255,219,144,.22)', 'rgba(255,255,255,0)', .9);
+  for(let i=0;i<22;i++){
+    const ang = i * Math.PI * 2 / 22 + t * .0008;
+    const rr = baseR * (.58 + .28 * Math.sin(i + t * .002));
+    drawStar(cx + Math.cos(ang) * rr, cy + Math.sin(ang) * rr * .72, (1.2 + q * 1.8) * DPR, '#ffe5a8', .35 + .55 * q);
+  }
+  if (p > .18) {
+    const cardY = lerp(cy + baseR * .92, cy + baseR * .08, ease((p - .18) / .82));
+    const cardW = Math.min(W * .4, 280 * DPR), cardH = cardW * 1.16;
+    ctx.save();
+    ctx.translate(cx, cardY);ctx.rotate((1-q) * 0.08);
+    ctx.shadowColor = 'rgba(0,0,0,.35)';ctx.shadowBlur = 25 * DPR;
+    const rr = 22 * DPR;
+    roundedRectPath(-cardW/2, -cardH/2, cardW, cardH, rr);
+    const grad = ctx.createLinearGradient(0, -cardH/2, 0, cardH/2);
+    grad.addColorStop(0, '#f7e6cd'); grad.addColorStop(1, '#ead4b8');
+    ctx.fillStyle = grad; ctx.fill();
+    ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(148,96,66,.35)'; ctx.lineWidth = 2 * DPR; ctx.stroke();
+    ctx.fillStyle = '#9a4f63'; ctx.textAlign = 'center';
+    ctx.font = `${22 * DPR}px Georgia`; ctx.fillText('Tu cartita secreta ♡', 0, -cardH * .23);
+    ctx.font = `${13 * DPR}px Georgia`; ctx.fillStyle = '#57463e';
+    ctx.fillText('tocada por un planetita especial', 0, -cardH * .08);
+    ctx.fillStyle = '#a36c57'; ctx.font = `${28 * DPR}px Georgia`; ctx.fillText('✦', 0, cardH * .18);
+    ctx.restore();
+  }
+  if (p >= 1 && !letterRevealDone) { letterRevealDone = true; revealLetter(); }
+}
+function drawOcularTransition(t){
+  const p=clamp((t-ocularTransitionAt)/(reducedMotion?100:1900));
+  drawRoom(t);
+  const spot=ocularScreen||[W*.48,H*.56];
+  const q=ease(p);
+  const circleX=lerp(spot[0],W*.5,q), circleY=lerp(spot[1],H*.54,q), circleR=lerp(Math.max(16*DPR,Math.min(W,H)*.03),Math.min(W,H)*.48,q);
+  drawRadial(spot[0],spot[1],circleR*.9,'rgba(214,244,255,.15)','transparent',.55);
+  ctx.save();
+  ctx.beginPath();ctx.arc(circleX,circleY,circleR,0,Math.PI*2);ctx.clip();
+  ctx.globalAlpha=.15+.85*q;
+  drawScopeViewBackground(t);
+  ctx.restore();
+  ctx.lineWidth=Math.max(4*DPR,circleR*.05);ctx.strokeStyle=`rgba(255,240,205,${.18+.6*(1-q)})`;ctx.beginPath();ctx.arc(circleX,circleY,circleR,0,Math.PI*2);ctx.stroke();
+  if(p>=1){mode='map';updateUI();}
+}
 
 function drawReview(t) {drawTrace(t);}
 
@@ -592,6 +742,7 @@ function render(now) {
     case 'review': drawReview(now); break;
     case 'flight': drawFlight(now); break;
     case 'galaxy': drawGalaxy(now); break;
+    case 'letter': drawLetterReveal(now); break;
     default: drawRoom(now);
   }
   requestAnimationFrame(render);
@@ -610,7 +761,7 @@ function updateJournal() {
     btn.type = 'button';
     btn.className = found.has(index) ? 'done' : '';
     if (currentReview === index) btn.classList.add('current');
-    btn.innerHTML = `<strong>${def.marker} ${def.short}</strong><span>${found.has(index) ? 'Ver otra vez' : 'Aún por descubrir'}</span>`;
+    btn.innerHTML = `<div class="disc-top"><div class="mini">${miniConstellationSVG(def)}</div><div class="meta"><strong>${def.marker} ${def.short}</strong><span>${found.has(index) ? 'Ver otra vez' : 'Aún por descubrir'}</span></div></div>`;
     btn.disabled = !found.has(index);
     btn.onclick = () => reviewConstellation(index);
     discoveriesEl.append(btn);
@@ -655,6 +806,8 @@ function updateControls() {
     );
   } else if (mode === 'flight') {
     const b=controlButton('Viajando...',()=>{},'secondary');b.disabled=true;controlsEl.append(b);
+  } else if (mode === 'letter') {
+    const b=controlButton('Revelando cartita...',()=>{},'secondary');b.disabled=true;controlsEl.append(b);
   }
 }
 
@@ -673,12 +826,14 @@ function updateHintByMode() {
     setHint('Déjate llevar...');
   } else if (mode === 'galaxy') {
     setHint('Arrastra el universo y toca un planeta para descubrirlo.');
+  } else if (mode === 'letter') {
+    setHint('La cartita está apareciendo desde el planeta especial...');
   }
 }
 
-function updateUI() {if(mode!=='galaxy'){letterVisible=false;$('planetCard').hidden=true;planetFocus=null;planetPresented=false;}
+function updateUI() {if(mode!=='galaxy'&&mode!=='letter'){letterVisible=false;$('planetCard').hidden=true;planetFocus=null;planetPresented=false;}
   reticleEl.hidden = true;
-  $('sceneBadge').textContent = mode === 'galaxy' ? '✦ NUESTRO UNIVERSO SECRETO' : mode === 'trace' || mode === 'review' || mode === 'map' ? '✦ VISIÓN DEL TELESCOPIO' : '✦ NUESTRO OBSERVATORIO';
+  $('sceneBadge').textContent = (mode === 'galaxy' || mode === 'letter') ? '✦ NUESTRO UNIVERSO SECRETO' : mode === 'trace' || mode === 'review' || mode === 'map' ? '✦ VISIÓN DEL TELESCOPIO' : '✦ NUESTRO OBSERVATORIO';
   $('universeLetter').hidden = !letterVisible;
   $('keep').disabled = state.saved;
   $('keep').textContent = state.saved ? 'Ya guardadito ♡' : 'Guardar en mi cielito ♡';
@@ -724,10 +879,12 @@ function completeConstellation(index) {
     state.found.push(index);
     state.found.sort((a,b)=>a-b);
   }
+  const wasReady = state.secretReady;
   state.secretReady = state.found.length === defs.length;
-  if (state.secretReady && !mysteryRevealAt && !state.secretSeen) mysteryRevealAt = timeNow();
+  if (state.secretReady && !wasReady && !state.secretSeen) { mysteryRevealAt = timeNow(); magicSound('secret'); }
   celebrationBurstAt = timeNow();
   save();
+  magicSound('constellation');
   const def = defs[index];
   $('celebrationTitle').textContent = `${def.marker} ${def.name}`;
   $('celebrationText').textContent = def.msg;
@@ -765,10 +922,13 @@ function revealLetter() {
   save();
   $('universeLetter').hidden = false;
   $('planetCard').hidden = true;
+  planetFocus = null;
+  planetPresented = false;
+  mode='galaxy';
   updateUI();
 }
 
-function openPlanetInfo(planet) {if(planetFocus||letterVisible||!$('planetCard').hidden)return;planetFocus=planet;planetPresented=false;planetAt=timeNow();visitedPlanets.add(planet.id);return;
+function openPlanetInfo(planet) {if(planetFocus||letterVisible||!$('planetCard').hidden)return;planetFocus=planet;planetPresented=false;planetAt=timeNow();visitedPlanets.add(planet.id);save();return;
 /*
   if (planet.special) {
     revealLetter();
