@@ -388,28 +388,36 @@ function setHotspot(name, x, y, r) {
 // 3D scene: world-space meshes, perspective camera, diffuse illumination and contact shadows.
 const V={add:(a,b)=>a.map((x,i)=>x+b[i]),sub:(a,b)=>a.map((x,i)=>x-b[i]),mul:(a,s)=>a.map(x=>x*s),dot:(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit:a=>a.map(x=>x/(Math.hypot(...a)||1))};
 let roomYaw=0,roomYawTarget=0,roomDrag=null,roomEntered=performance.now(),ocularScreen=null;
-const roomMesh=[];
-function meshFace(p,c,em=0){roomMesh.push({p,c,em});}
+const roomMesh=[];let meshLayer=0;
+function meshFace(p,c,em=0,alpha=1){roomMesh.push({p,c,em,layer:meshLayer,alpha});}
 function meshQuad(a,b,c,d,col,em=0){meshFace([a,b,c,d],col,em)}
 function box3(x,y,z,w,h,d,c){let a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],e=[x-w/2,y,z+d/2],f=[x+w/2,y,z+d/2],u=p=>[p[0],p[1]+h,p[2]];meshQuad(a,e,f,b,c);meshQuad(u(a),u(b),u(f),u(e),c);meshQuad(a,b,u(b),u(a),c);meshQuad(b,f,u(f),u(b),c);meshQuad(f,e,u(e),u(f),c);meshQuad(e,a,u(a),u(e),c)}
 function cylinder3(a,b,r1,r2,c,n=20,cap=true,em=0){let axis=V.unit(V.sub(b,a)),u=V.unit(V.cross(axis,Math.abs(axis[1])>.95?[1,0,0]:[0,1,0])),v=V.cross(axis,u);let ring=(p,r,i)=>V.add(p,V.add(V.mul(u,r*Math.cos(i*2*Math.PI/n)),V.mul(v,r*Math.sin(i*2*Math.PI/n))));for(let i=0;i<n;i++)meshQuad(ring(a,r1,i),ring(a,r1,i+1),ring(b,r2,i+1),ring(b,r2,i),c,em);if(cap){meshFace(Array.from({length:n},(_,i)=>ring(a,r1,i)),c,em);meshFace(Array.from({length:n},(_,i)=>ring(b,r2,i)),c,em)}}
-function floorShadow(x,z,rx,rz){for(let i=0;i<3;i++){let r=1+i*.17;meshFace(Array.from({length:32},(_,j)=>[x+Math.cos(j*Math.PI/16)*rx*r,.017+i*.001,z+Math.sin(j*Math.PI/16)*rz*r]),['#49332a','#624638','#75533f'][i],.25)}}
+function floorShadow(x,z,rx,rz){let old=meshLayer;meshLayer=3;for(let i=4;i>=0;i--){let r=1+i*.16;meshFace(Array.from({length:32},(_,j)=>[x+Math.cos(j*Math.PI/16)*rx*r,.012+(4-i)*.001,z+Math.sin(j*Math.PI/16)*rz*r]),'#241921',0,.075);}meshLayer=old;}
 function drawRoom(t,approach=0){
-  drawSceneFrame();drawBackgroundStars(bgStars,t,.45);roomMesh.length=0;
+  drawSceneFrame();drawBackgroundStars(bgStars,t,.45);roomMesh.length=0;meshLayer=1;
   const R=4.15,wallH=1.95,roofH=3.05,arcStart=.43*Math.PI,arcEnd=1.57*Math.PI;
   const floor=(r,a,y=0)=>[Math.sin(a)*r,y,Math.cos(a)*r];
   const roof=(a,e,r=R)=>[Math.sin(a)*Math.cos(e)*r,wallH+Math.sin(e)*roofH,Math.cos(a)*Math.cos(e)*r];
   // A single cutaway room, not detached shell pieces. The hemisphere stays on its wall ring.
+  meshFace(Array.from({length:112},(_,j)=>floor(R,j*Math.PI/56,-.012)),'#805334');
   for(let i=0;i<56;i++){let a=i*Math.PI/28,b=(i+1)*Math.PI/28;meshQuad(floor(R,a,-.25),floor(R,b,-.25),floor(R,b),floor(R,a),'#51382e');}
-  for(let i=0;i<23;i++){let z=-R+i*2*R/23,z2=z+2*R/23-.018,x1=Math.sqrt(Math.max(0,R*R-z*z)),x2=Math.sqrt(Math.max(0,R*R-z2*z2));for(let k=0;k<5;k++){let u=k/5,v=(k+1)/5;let a=-x1+2*x1*u,b=-x1+2*x1*v,c=-x2+2*x2*u,d=-x2+2*x2*v;meshQuad([a,0,z],[b-.012,0,z],[d-.012,0,z2],[c,0,z2],['#ad7950','#996441','#b27e54','#a16e48'][(i+k*3)%4]);}}
+  meshLayer=2;for(let i=0;i<23;i++){let z=-R+i*2*R/23,z2=z+2*R/23-.018,x1=Math.sqrt(Math.max(0,R*R-z*z)),x2=Math.sqrt(Math.max(0,R*R-z2*z2));for(let k=0;k<5;k++){let u=k/5,v=(k+1)/5;let a=-x1+2*x1*u,b=-x1+2*x1*v,c=-x2+2*x2*u,d=-x2+2*x2*v;meshQuad([a,0,z],[b-.012,0,z],[d-.012,0,z2],[c,0,z2],['#ad7950','#996441','#b27e54','#a16e48'][(i+k*3)%4]);}}
+  meshLayer=0;
   // Rear curved wall and continuous brass tracks.
-  for(let i=0;i<40;i++){let a=lerp(arcStart,arcEnd,i/40),b=lerp(arcStart,arcEnd,(i+1)/40);meshQuad(floor(R,a),floor(R,b),floor(R,b,wallH),floor(R,a,wallH),i%2?'#655162':'#6d596b');meshQuad(floor(R-.025,a,.08),floor(R-.025,b,.08),floor(R-.025,b,.29),floor(R-.025,a,.29),'#9a704c');for(let yy of [1.80,1.96,2.02])meshQuad(floor(R-.045,a,yy),floor(R-.045,b,yy),floor(R-.045,b,yy+.055),floor(R-.045,a,yy+.055),'#a88a61');if(i%5===0)cylinder3(floor(R-.08,a,.25),floor(R-.08,a,1.79),.045,.045,'#b18e6d',8);}
-  // Fixed shell with a narrow opening and two shutters rotating along its curved surface.
-  const slit=.31;const makeShell=(a0,a1,r,col,segments=13)=>{for(let i=0;i<segments;i++){let a=lerp(a0,a1,i/segments),b=lerp(a0,a1,(i+1)/segments);for(let j=0;j<10;j++){let e=j*Math.PI/20,f=(j+1)*Math.PI/20;meshQuad(roof(a,e,r),roof(b,e,r),roof(b,f,r),roof(a,f,r),i%3===0?'#68768a':col);}}};
-  makeShell(arcStart,Math.PI-slit,R,'#4a596f',15);makeShell(Math.PI+slit,arcEnd,R,'#4a596f',15);
-  makeShell(Math.PI-slit-domeOpen*slit,Math.PI-domeOpen*slit,R+.065,'#7a8392',5);
-  makeShell(Math.PI+domeOpen*slit,Math.PI+slit+domeOpen*slit,R+.065,'#7a8392',5);
-  for(let a of [arcStart,Math.PI-slit,Math.PI+slit,arcEnd,Math.PI-domeOpen*slit,Math.PI+domeOpen*slit])for(let j=0;j<12;j++)cylinder3(roof(a,j*Math.PI/24,R+.09),roof(a,(j+1)*Math.PI/24,R+.09),.035,.035,'#b5a88d',6);
+  for(let i=0;i<40;i++){let a=lerp(arcStart,arcEnd,i/40),b=lerp(arcStart,arcEnd,(i+1)/40);meshQuad(floor(R,a),floor(R,b),floor(R,b,wallH),floor(R,a,wallH),i%2?'#655162':'#6d596b');meshQuad(floor(R-.025,a,.08),floor(R-.025,b,.08),floor(R-.025,b,.29),floor(R-.025,a,.29),'#9a704c');for(let yy of [1.80,1.90])meshQuad(floor(R-.045,a,yy),floor(R-.045,b,yy),floor(R-.045,b,yy+.055),floor(R-.045,a,yy+.055),'#a88a61');if(i%5===0)cylinder3(floor(R-.08,a,.25),floor(R-.08,a,1.79),.045,.045,'#b18e6d',8);}
+  // Shutters retract into the fixed shell: only their exposed surface is drawn.
+  const slit=.31, gap=slit*domeOpen;
+  const makeShell=(a0,a1,r,col,segments=13)=>{if(a1-a0<.0001)return;for(let i=0;i<segments;i++){let a=lerp(a0,a1,i/segments),b=lerp(a0,a1,(i+1)/segments);for(let j=0;j<12;j++){let e=j*Math.PI/24,f=(j+1)*Math.PI/24;meshQuad(roof(a,e,r),roof(b,e,r),roof(b,f,r),roof(a,f,r),i%3===0?'#68768a':col);}}};
+  makeShell(arcStart,Math.PI-slit,R,'#4a596f',18);makeShell(Math.PI+slit,arcEnd,R,'#4a596f',18);
+  makeShell(Math.PI-slit,Math.PI-gap,R,'#7a8392',6);makeShell(Math.PI+gap,Math.PI+slit,R,'#7a8392',6);
+  // Rails are thin ribbons on the interior surface, not intersecting cylinders.
+  meshLayer=.5;
+  const rails=[arcStart,Math.PI-slit,Math.PI+slit,arcEnd];
+  if(gap>.025&&gap<slit-.025)rails.push(Math.PI-gap,Math.PI+gap);
+  if(gap<=.025)rails.push(Math.PI);
+  for(let a of rails)for(let j=0;j<16;j++){let e=j*1.46/16,f=(j+1)*1.46/16;meshQuad(roof(a-.009,e,R-.032),roof(a+.009,e,R-.032),roof(a+.009,f,R-.032),roof(a-.009,f,R-.032),'#b5a88d',.13);}
+  meshLayer=5;
   // Telescope. All leg feet, joints, optical tube, lens and ocular occupy world coordinates.
   let pivot=[0,1.50,.17],rear=[-.50,1.57,1.18],front=[.68,2.82,-1.24],dir=V.unit(V.sub(front,rear)),along=(p,s)=>V.add(p,V.mul(dir,s));
   for(let a of [0,2.094,4.188]){let foot=[Math.cos(a)*1.05,.045,.17+Math.sin(a)*1.05];floorShadow(foot[0],foot[2],.22,.18);cylinder3(foot,pivot,.085,.10,'#bc9361',12);cylinder3(foot,V.add(foot,[0,.13,0]),.12,.10,'#523d34',12);}
@@ -418,16 +426,16 @@ function drawRoom(t,approach=0){
   for(let x of [2.0,3.06])for(let z of [-1.05,.13]){floorShadow(x,z,.13,.13);box3(x,0,z,.12,.91,.12,'#654634');}box3(2.53,.91,-.46,1.35,.13,1.48,'#a77750');box3(2.29,1.04,-.32,.53,.025,.64,'#e4d1a7');for(let j=0;j<3;j++)box3(2.96,1.04+j*.09,-.87,.36,.083,.50,['#7c4956','#9f7a4f','#4e6370'][j]);cylinder3([2.98,1.04,-.12],[2.98,1.12,-.12],.19,.19,'#a78250');cylinder3([2.98,1.1,-.12],[2.98,1.52,-.12],.045,.045,'#aa8050');cylinder3([2.98,1.43,-.12],[2.98,1.68,-.12],.30,.12,'#e1bb7a',24,true,.45);box3(2.05,1.04,.06,.30,.12,.29,'#674f49');let leverBase=[2.05,1.16,.06],leverTip=[2.05+lerp(-.16,.17,domeOpen),1.60,.09];cylinder3(leverBase,leverTip,.039,.039,'#bdb096',12);cylinder3(V.add(leverTip,[-.075,0,0]),V.add(leverTip,[.075,0,0]),.09,.09,'#b64d58',16);
   // Left bookcase/cabinet, star chart on the curved wall, small rug for warmth.
   floorShadow(-.25,-.65,.9,.42);
-  for(let i=0;i<2;i++)meshFace(Array.from({length:36},(_,j)=>[Math.cos(j*Math.PI/18)*(1.15-i*.16),.018+i*.002,-.68+Math.sin(j*Math.PI/18)*(.62-i*.1)]),i?'#4e3342':'#76506a',.15);
-  box3(-2.75,0,-.7,1.05,1.14,.65,'#815737');box3(-2.75,1.14,-.7,1.17,.09,.75,'#b68b5c');for(let i=0;i<6;i++)box3(-3.10+i*.13,1.23,-.72,.10,.35+(i%3)*.06,.31,['#9f6268','#788a84','#ad8758'][i%3]);box3(-2.35,1.22,-.65,.30,.05,.42,'#ead4ab');
+  meshLayer=4;for(let i=0;i<2;i++)meshFace(Array.from({length:36},(_,j)=>[Math.cos(j*Math.PI/18)*(1.15-i*.16),.018+i*.002,-.68+Math.sin(j*Math.PI/18)*(.62-i*.1)]),i?'#4e3342':'#76506a',.15);
+  meshLayer=5;box3(-2.75,0,-.7,1.05,1.14,.65,'#815737');box3(-2.75,1.14,-.7,1.17,.09,.75,'#b68b5c');for(let i=0;i<6;i++)box3(-3.10+i*.13,1.23,-.72,.10,.35+(i%3)*.06,.31,['#9f6268','#788a84','#ad8758'][i%3]);box3(-2.35,1.22,-.65,.30,.05,.42,'#ead4ab');
   // Gold-inlaid rug, chart, and warm lamps; details attached to their surfaces.
-  for(let k=0;k<22;k++){let a=k*Math.PI*2/22;let x=Math.cos(a)*.91,z=-.68+Math.sin(a)*.46;meshFace([[x-.035,.025,z],[x,.025,z-.035],[x+.035,.025,z],[x,.025,z+.035]],'#bd9a75',.3);}
-  for(let j=0;j<8;j++){let x=2.08+j*.055,z=-.56+(j%3)*.13;box3(x,1.067,z,.015,.004,.015,'#7b6a64');if(j<7)meshQuad([x,1.069,z],[x+.004,1.069,z],[x+.059,1.069,-.56+((j+1)%3)*.13],[x+.055,1.069,-.56+((j+1)%3)*.13],'#9b8570');}
+  meshLayer=4.5;for(let k=0;k<22;k++){let a=k*Math.PI*2/22;let x=Math.cos(a)*.91,z=-.68+Math.sin(a)*.46;meshFace([[x-.035,.025,z],[x,.025,z-.035],[x+.035,.025,z],[x,.025,z+.035]],'#bd9a75',.3);}
+  meshLayer=5;for(let j=0;j<8;j++){let x=2.08+j*.055,z=-.56+(j%3)*.13;box3(x,1.067,z,.015,.004,.015,'#7b6a64');if(j<7)meshQuad([x,1.069,z],[x+.004,1.069,z],[x+.059,1.069,-.56+((j+1)%3)*.13],[x+.055,1.069,-.56+((j+1)%3)*.13],'#9b8570');}
   for(let k=0;k<10;k++){let aa=lerp(arcStart+.06,arcEnd-.06,k/9),a1=floor(R-.10,aa,1.72),a2=floor(R-.10,aa,1.82);cylinder3(a1,a2,.065,.055,'#e8c48b',8,true,.8);}
   // Camera at human height, with a small orbit and a genuine perspective projection.
-  roomYaw=lerp(roomYaw,roomYawTarget,reducedMotion?1:.09);const intro=reducedMotion?1:ease((t-roomEntered)/1500);let a=roomYaw-.13*(1-intro);let eye=[Math.sin(a)*9.2,3.18+.25*(1-intro),Math.cos(a)*9.2],target=[0,2.00,-.4];let ocular=along(rear,-.44);if(approach>0){const goal=along(ocular,-.37);eye=eye.map((v,i)=>lerp(v,goal[i],approach));target=target.map((v,i)=>lerp(v,ocular[i],Math.min(1,approach*1.5)));}let f=V.unit(V.sub(target,eye)),right=V.unit(V.cross(f,[0,1,0])),up=V.cross(right,f),focal=Math.min(W/9.3,H/6.2)*9.1;let proj=p=>{let q=V.sub(p,eye),z=V.dot(q,f);return [W*.5+V.dot(q,right)*focal/z,H*.53-V.dot(q,up)*focal/z,z]};
-  let pp=roomMesh.map(o=>{let p=o.p.map(proj),n=V.unit(V.cross(V.sub(o.p[1],o.p[0]),V.sub(o.p[2],o.p[0]))),mid=o.p.reduce((a,p)=>V.add(a,p),[0,0,0]).map(v=>v/o.p.length),warm=.26/(1+Math.pow(Math.hypot(...V.sub(mid,[2.98,1.54,-.12]))*.62,2)),lit=.58+.30*Math.abs(V.dot(n,V.unit([-.7,.9,.55])))+o.em*.2+warm;let c=parseInt(o.c.slice(1),16);let col=`rgb(${Math.min(255,Math.round((c>>16)*lit+12+warm*45))},${Math.min(255,Math.round(((c>>8)&255)*lit+6+warm*18))},${Math.min(255,Math.round((c&255)*lit+3))})`;return {p,z:p.reduce((s,v)=>s+v[2],0)/p.length,col};}).filter(o=>o.p.every(p=>p[2]>.1)).sort((a,b)=>b.z-a.z);
-  for(let o of pp){ctx.fillStyle=o.col;ctx.beginPath();o.p.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill();ctx.strokeStyle=o.col;ctx.lineWidth=.7;ctx.stroke();}
+  roomYaw=lerp(roomYaw,roomYawTarget,reducedMotion?1:.09);const intro=reducedMotion?1:ease((t-roomEntered)/1500);let a=roomYaw-.13*(1-intro);let eye=[Math.sin(a)*9.2,3.18+.25*(1-intro),Math.cos(a)*9.2],target=[0,2.00,-.4];let ocular=along(rear,-.44);if(approach>0){const goal=along(ocular,-.37);eye=eye.map((v,i)=>lerp(v,goal[i],approach));target=target.map((v,i)=>lerp(v,ocular[i],Math.min(1,approach*1.5)));}let f=V.unit(V.sub(target,eye)),right=V.unit(V.cross(f,[0,1,0])),up=V.cross(right,f),focal=Math.min(W/9.3,H/6.2)*8.0;let proj=p=>{let q=V.sub(p,eye),z=V.dot(q,f);return [W*.5+V.dot(q,right)*focal/z,H*.495-V.dot(q,up)*focal/z,z]};
+  let pp=roomMesh.map(o=>{let p=o.p.map(proj),n=V.unit(V.cross(V.sub(o.p[1],o.p[0]),V.sub(o.p[2],o.p[0]))),mid=o.p.reduce((a,p)=>V.add(a,p),[0,0,0]).map(v=>v/o.p.length),warm=.26/(1+Math.pow(Math.hypot(...V.sub(mid,[2.98,1.54,-.12]))*.62,2)),lit=.58+.30*Math.abs(V.dot(n,V.unit([-.7,.9,.55])))+o.em*.2+warm;let c=parseInt(o.c.slice(1),16);let col=`rgb(${Math.min(255,Math.round((c>>16)*lit+12+warm*45))},${Math.min(255,Math.round(((c>>8)&255)*lit+6+warm*18))},${Math.min(255,Math.round((c&255)*lit+3))})`;return {p,z:p.reduce((s,v)=>s+v[2],0)/p.length,col,layer:o.layer,alpha:o.alpha};}).filter(o=>o.p.every(p=>p[2]>.1)).sort((a,b)=>a.layer-b.layer||b.z-a.z);
+  for(let o of pp){ctx.globalAlpha=o.alpha;ctx.fillStyle=o.col;ctx.beginPath();o.p.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill();if(o.alpha===1){ctx.strokeStyle=o.col;ctx.lineWidth=.65;ctx.stroke();}}ctx.globalAlpha=1;
   if(approach>.65)return;
   let lp=proj([2.98,1.54,-.12]);drawRadial(lp[0],lp[1],Math.max(28,focal/lp[2]*.8),'rgba(255,193,109,.25)','transparent');let le=proj(leverTip),te=proj(pivot),oc=proj(ocular),lensFront=proj(along(front,.194));ocularScreen=oc;
   setHotspot('lever',le[0],le[1],Math.max(22*DPR,focal/le[2]*.28));setHotspot('telescope',te[0],te[1],Math.max(55*DPR,focal/te[2]*.9));
@@ -609,13 +617,19 @@ let galaxyPan=[0,0],galaxyDrag=null,planetFocus=null,planetAt=0,planetPresented=
 const sphereCache=new Map();
 function sphereSprite(pl,t){const frame=reducedMotion?0:Math.floor(t/280)%48,key=pl.id+':'+frame;if(sphereCache.has(key))return sphereCache.get(key);const size=176,im=document.createElement('canvas');im.width=im.height=size;let c=im.getContext('2d'),data=c.createImageData(size,size),hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)],a=hex(pl.colorA),b=hex(pl.colorB),rot=frame*Math.PI/24;for(let y=0;y<size;y++)for(let x=0;x<size;x++){let u=(x+.5-size/2)/(size/2-1),v=(y+.5-size/2)/(size/2-1),q=u*u+v*v;if(q>1)continue;let z=Math.sqrt(1-q),lon=Math.atan2(u,z)+rot,lat=Math.asin(v),noise=.52+.20*Math.sin(lat*17+Math.sin(lon*4)*1.9)+.12*Math.sin(lon*7+lat*13)+.08*Math.cos(lon*17-lat*20),cloud=.5+.5*Math.sin(lon*5-lat*8+rot*2),light=.18+.82*Math.max(0,-u*.52-v*.48+z*.70),rim=Math.pow(1-z,4)*.18,idx=(y*size+x)*4;for(let k=0;k<3;k++){let base=(a[k]*(.45+noise*.55)+b[k]*(.55-noise*.55))*light+rim*a[k];base += cloud*(pl.special?12:pl.id==='azul'?10:6)*(z*.35);data.data[idx+k]=Math.min(255,base);}data.data[idx+3]=Math.min(255,(1-q)*size*155);}c.putImageData(data,0,0);sphereCache.set(key,im);if(sphereCache.size>32)sphereCache.delete(sphereCache.keys().next().value);return im;}
 const dust=createStars(900,8430);
+function focusAmount(t){return planetFocus?(planetExitAt?1-ease((t-planetExitAt)/(reducedMotion?50:2200)):ease((t-planetAt)/(reducedMotion?50:1900))):0;}
+function planetDestination(pl){const mobile=W/DPR<=640;if(pl.special)return {x:W*.5,y:H*.51,r:Math.min(W,H)*.34};return mobile?{x:W*.5,y:H*.29,r:Math.min(W*(pl.ring?.235:.25),H*.185)}:{x:W*.28,y:H*.51,r:Math.min(W*(pl.ring?.135:.19),H*.30)};}
+
 function drawGalaxy(t){
   drawSceneFrame();
-  let cx=W*(.51+galaxyPan[0]*.35),cy=H*(.50+galaxyPan[1]*.35),R=Math.min(W,H)*.63;
+  const focusP=focusAmount(t),dest=planetFocus?planetDestination(planetFocus):null;
+  const dx=dest?(dest.x-(planetFocus.x+galaxyPan[0])*W)*focusP:0,dy=dest?(dest.y-(planetFocus.y+galaxyPan[1])*H)*focusP:0;
+  let cx=W*(.51+galaxyPan[0]*.35)+dx*.40,cy=H*(.50+galaxyPan[1]*.35)+dy*.40,R=Math.min(W,H)*.63*(1+.6*focusP);
   drawRadial(cx,cy,R*1.2,'rgba(108,63,164,.46)','transparent');
   drawRadial(cx+R*.4,cy-R*.25,R*.85,'rgba(69,111,193,.28)','transparent');
   drawRadial(cx-R*.35,cy+R*.18,R*.65,'rgba(208,110,160,.18)','transparent');
-  drawBackgroundStars(galaxyStars,t,1);
+  // Layered star field: near stars move farther than distant nebulae.
+  ctx.save();ctx.translate(W*.5+dx*.70,H*.5+dy*.70);ctx.scale(1+.40*focusP,1+.40*focusP);ctx.translate(-W*.5,-H*.5);drawBackgroundStars(galaxyStars,t,1);ctx.restore();
   ctx.save();ctx.translate(cx,cy);ctx.rotate(-.38);
   for(let i=0;i<dust.length;i++){
     let s=dust[i],r=Math.sqrt(s.x)*R,ang=(i%3)*Math.PI*2/3+r/R*5.6+(s.y-.5)*.95;
@@ -623,10 +637,9 @@ function drawGalaxy(t){
     ctx.beginPath();ctx.arc(Math.cos(ang)*r,Math.sin(ang)*r*.45,(.35+s.r*.46)*DPR,0,Math.PI*2);ctx.fill();
   }
   ctx.restore();ctx.globalAlpha=1;drawRadial(cx,cy,R*.28,'rgba(255,220,172,.5)','transparent');
-  const focusP=planetFocus?(planetExitAt?1-ease((t-planetExitAt)/(reducedMotion?50:850)):ease((t-planetAt)/(reducedMotion?50:1700))):0;
   galaxyPlanets.forEach((pl,i)=>{
     let x=(pl.x+galaxyPan[0]+Math.sin(t*.00028+i)*.012)*W,y=(pl.y+galaxyPan[1]+Math.cos(t*.00034+i)*.015)*H,r=pl.r*Math.min(W,H)*1.12;
-    if(planetFocus){if(pl!==planetFocus){ctx.globalAlpha=1-focusP;}else{x=lerp(x,W*.5,focusP);y=lerp(y,H*.51,focusP);r=lerp(r,Math.min(W,H)*.34,focusP);}}
+    if(planetFocus){if(pl!==planetFocus){const sx=(planetFocus.x+galaxyPan[0])*W,sy=(planetFocus.y+galaxyPan[1])*H;x+=dx+(x-sx)*focusP*.85;y+=dy+(y-sy)*focusP*.85;r*=1+focusP*.25;ctx.globalAlpha=Math.pow(1-focusP,1.3);}else{x=lerp(x,dest.x,focusP);y=lerp(y,dest.y,focusP);r=lerp(r,dest.r,focusP);}}
     pl._px=x;pl._py=y;pl._pr=r;
     ctx.save();ctx.translate(x,y);
     drawRadial(0,0,r*(pl.special?2.25:1.6),pl.special?'rgba(255,218,138,.24)':'rgba(135,169,255,.14)','transparent');
@@ -638,7 +651,7 @@ function drawGalaxy(t){
     if(pl.special){ctx.font=`${r*.51}px Georgia`;ctx.textAlign='center';ctx.fillStyle='#fff0cb';ctx.fillText('♡',0,r*.17);for(let j=0;j<9;j++){let a=j*6.283/9+t*.00045;drawStar(Math.cos(a)*r*1.25,Math.sin(a)*r*.95,1.3*DPR,'#ffdf9c',.7);}}
     ctx.restore();ctx.globalAlpha=1;
   });
-  if(planetFocus&&planetExitAt&&focusP<=0){planetFocus=null;planetExitAt=0;planetPresented=false;}
+  if(planetFocus&&planetExitAt&&focusP<=0){planetFocus=null;planetExitAt=0;planetPresented=false;updateUI();}
   if(planetFocus&&!planetExitAt&&focusP>=1&&!planetPresented){let p=planetFocus;planetPresented=true;mode='galaxy';if(p.special){letterRevealAt=timeNow();letterRevealDone=false;magicSound('letter');mode='letter';$('planetCard').hidden=true;}else{$('planetTitle').textContent=p.name;$('planetText').textContent=p.text;$('planetCard').hidden=false;}updateUI();}
 }
 function drawLetterReveal(t){
@@ -648,11 +661,17 @@ function drawLetterReveal(t){
  if(p>.22){const a=ease((p-.22)/.78),w=Math.min(W*.50,240*DPR)*a,h=w*.64;ctx.save();ctx.translate(cx,cy);ctx.globalAlpha=a;roundedRectPath(-w/2,-h/2,w,h,8*DPR);ctx.fillStyle='#e8c28a';ctx.fill();ctx.strokeStyle='#b38450';ctx.lineWidth=2*DPR;ctx.beginPath();ctx.moveTo(-w/2,-h/2);ctx.lineTo(0,h*.12);ctx.lineTo(w/2,-h/2);ctx.stroke();ctx.restore();}
  if(p>=1&&!letterRevealDone){letterRevealDone=true;envelopeVisible=true;envelopeOpening=false;mode='envelope';updateUI();$('envelopeOpen').focus({preventScroll:true});}
 }
-function exitPlanet(){envelopeVisible=false;envelopeOpening=false;letterVisible=false;planetExitAt=planetFocus?timeNow():0;mode='galaxy';updateUI();}
+function exitPlanet(){envelopeVisible=false;envelopeOpening=false;letterVisible=false;$('planetCard').hidden=true;planetExitAt=planetFocus?timeNow():0;mode='galaxy';updateUI();}
+const ocularBuffer=document.createElement('canvas');
 function drawOcularTransition(t){
- const p=clamp((t-ocularTransitionAt)/(reducedMotion?100:2300));
- if(p<.84){drawRoom(t,ease(p/.84));if(p>.58){ctx.fillStyle=`rgba(3,6,15,${ease((p-.58)/.26)})`;ctx.fillRect(0,0,W,H);}}
- else{drawScopeViewBackground(t);ctx.fillStyle=`rgba(3,6,15,${1-ease((p-.84)/.16)})`;ctx.fillRect(0,0,W,H);}
+ const p=clamp((t-ocularTransitionAt)/(reducedMotion?100:2250));
+ drawRoom(t,ease(Math.min(1,p/.85))*.78);
+ if(p>.48){
+  if(ocularBuffer.width!==W||ocularBuffer.height!==H){ocularBuffer.width=W;ocularBuffer.height=H;}
+  ocularBuffer.getContext('2d').drawImage(canvas,0,0);
+  drawScopeViewBackground(t);
+  const q=ease((p-.48)/.52);ctx.save();ctx.globalAlpha=1-q;ctx.drawImage(ocularBuffer,0,0);ctx.restore();
+ }
  if(p>=1){mode='map';updateUI();}
 }
 
@@ -693,7 +712,7 @@ function updateJournal() {
     btn.className = found.has(index) ? 'done' : '';
     if (currentReview === index) btn.classList.add('current');
     btn.innerHTML = `<div class="disc-top"><div class="mini">${miniConstellationSVG(def)}</div><div class="meta"><strong>${def.marker} ${def.short}</strong><span>${found.has(index) ? 'Ver otra vez' : 'Aún por descubrir'}</span></div></div>`;
-    btn.disabled = !found.has(index);
+    btn.disabled = !found.has(index) || !!planetFocus || mode==='flight' || mode==='scope';
     btn.onclick = () => reviewConstellation(index);
     discoveriesEl.append(btn);
   });
@@ -730,6 +749,8 @@ function updateControls() {
     controlsEl.append(
       controlButton('Regresar al cielo', () => { $('celebration').hidden=true;mode = 'map'; traceState.review = false; currentReview = -1; updateUI(); }, 'primary')
     );
+  } else if (mode === 'galaxy' && planetFocus) {
+    if(!planetExitAt&&!letterVisible&&$('planetCard').hidden){const b=controlButton('Acercándonos…',()=>{});b.disabled=true;controlsEl.append(b);}
   } else if (mode === 'galaxy') {
     controlsEl.append(
       controlButton('Revisar atlas', () => { mode = 'map'; updateUI(); }),
@@ -756,7 +777,7 @@ function updateHintByMode() {
   } else if (mode === 'flight') {
     setHint('Déjate llevar...');
   } else if (mode === 'galaxy') {
-    setHint('Arrastra el universo y toca un planeta para descubrirlo.');
+    setHint(planetExitAt?'Regresando a nuestro universo…':planetFocus?'Acercándonos a un mundito…':'Arrastra el universo y toca un planeta para descubrirlo.');
   } else if(mode==='envelope'){setHint('Toca el sobre doradito para abrir tu cartita.');
   } else if (mode === 'letter') {
     setHint('La cartita está apareciendo desde el planeta especial...');
@@ -764,6 +785,7 @@ function updateHintByMode() {
 }
 
 function updateUI() {if(mode!=='galaxy'&&mode!=='letter'&&mode!=='envelope'){letterVisible=false;$('planetCard').hidden=true;planetFocus=null;planetPresented=false;}
+  $('scene').classList.toggle('planet-reading',!$('planetCard').hidden);$('scene').classList.toggle('letter-reading',letterVisible);
   reticleEl.hidden = true;
   $('sceneBadge').textContent = (mode === 'galaxy' || mode === 'letter' || mode === 'envelope') ? '✦ NUESTRO UNIVERSO SECRETO' : mode === 'trace' || mode === 'review' || mode === 'map' ? '✦ VISIÓN DEL TELESCOPIO' : '✦ NUESTRO OBSERVATORIO';
   $('universeLetter').hidden = !letterVisible;
@@ -858,10 +880,10 @@ function revealLetter() {
   envelopeVisible=false;envelopeOpening=false;
   mode='galaxy';
   updateUI();
-  $('universeLetter').scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:'nearest'});
+  $('universeLetter').scrollTop=0; $('hideLetter').focus({preventScroll:true});$('universeLetter').scrollTop=0;
 }
 
-function openPlanetInfo(planet) {if(planetFocus||letterVisible||!$('planetCard').hidden)return;planetFocus=planet;planetExitAt=0;planetPresented=false;planetAt=timeNow();visitedPlanets.add(planet.id);save();return;
+function openPlanetInfo(planet) {if(planetFocus||letterVisible||!$('planetCard').hidden)return;planetFocus=planet;planetExitAt=0;planetPresented=false;planetAt=timeNow();visitedPlanets.add(planet.id);save();updateUI();return;
 /*
   if (planet.special) {
     revealLetter();
