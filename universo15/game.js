@@ -133,7 +133,7 @@ function loadState() {
 }
 
 const state = loadState();
-if (state.found.length === defs.length) state.secretReady = true;
+state.secretReady=state.found.length===defs.length;state.secretSeen=state.secretReady&&state.secretSeen;state.letterOpened=state.secretSeen&&state.letterOpened;state.saved=state.letterOpened&&state.saved;
 
 let mode = state.secretSeen ? 'galaxy' : (state.openDome || state.found.length ? 'map' : 'room');
 let W = 1, H = 1, DPR = 1;
@@ -153,11 +153,7 @@ let musicOn = false;
 let celebrationBurstAt = 0;
 let letterVisible = false;
 
-function save() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {}
-}
+let storageOK=true;function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));storageOK=true;}catch{storageOK=false;}return storageOK;}
 
 function send(action) {
   if (parent !== window) {
@@ -196,23 +192,24 @@ $('back').onclick = () => send('exit');
 musicBtn.onclick = () => toggleMusic();
 $('celebrationBack').onclick = () => {
   $('celebration').hidden = true;
-  currentReview = -1;
+  currentReview = -1;traceState.review=false;
+  if(foundAll()&&!state.secretSeen)mysteryRevealAt=timeNow();
   mode = 'map';
   updateUI();
 };
-$('planetClose').onclick = () => $('planetCard').hidden = true;
+$('planetClose').onclick = () => { $('planetCard').hidden = true;planetFocus=null;planetPresented=false; };
 $('keep').onclick = () => {
   state.letterOpened = true;
   state.saved = true;
   save();
   send('read');
-  $('saveNote').textContent = 'Guardadito. Cuando regreses, tu universo seguirá esperándote aquí. ♡';
+  $('saveNote').textContent = storageOK?'Guardadito. Cuando regreses, tu universo seguirá esperándote aquí. ♡':'No se pudo guardar en este navegador. Conserva tu postal.';
   $('keep').disabled = true;
   $('keep').textContent = 'Ya guardadito ♡';
   showToast('Tu universo quedó guardadito, amor.');
 };
 $('download').onclick = downloadPostal;
-$('hideLetter').onclick = () => { letterVisible = false; updateUI(); };
+$('hideLetter').onclick = () => { letterVisible = false;planetFocus=null;planetPresented=false;updateUI(); };
 
 function resize() {
   const rect = canvas.getBoundingClientRect();
@@ -221,6 +218,7 @@ function resize() {
   H = Math.max(1, Math.round(rect.height * DPR));
   canvas.width = W;
   canvas.height = H;
+  if(traceState.defIndex>=0)traceState.points=tracePixels(defs[traceState.defIndex]);
 }
 new ResizeObserver(resize).observe(canvas);
 resize();
@@ -259,22 +257,22 @@ canvas.addEventListener('pointercancel', () => {
 });
 
 function viewCircle() {
-  const r = Math.min(W,H) * 0.34;
-  return { cx: W * 0.5, cy: H * 0.53, r };
+  const r = Math.min(W,H) * 0.435;
+  return { cx: W * 0.5, cy: H * 0.54, r };
 }
 
 function constellationPixels(def, scaleMultiplier = 1) {
   const { cx, cy, r } = viewCircle();
-  const regionR = r * 1.45;
+  const regionR = r * 2.02;
   const centerX = cx + (def.center[0] - 0.5) * regionR;
   const centerY = cy + (def.center[1] - 0.5) * regionR;
-  const scale = r * def.scale * scaleMultiplier;
+  const scale = r * def.scale * 1.19 * scaleMultiplier;
   return def.pts.map(([x,y]) => [centerX + x * scale, centerY + y * scale]);
 }
 
 function tracePixels(def) {
   const { cx, cy, r } = viewCircle();
-  const scale = r * 0.22;
+  const scale = r * (def.id==='initials'?.43:.60);
   return def.pts.map(([x,y]) => [cx + x * scale, cy + y * scale]);
 }
 
@@ -347,227 +345,46 @@ function setHotspot(name, x, y, r) {
   roomHotspots[name] = { x, y, r };
 }
 
-function drawRoom(t) {
-  drawSceneFrame();
-  drawBackgroundStars(bgStars, t, 0.9);
-
-  const centerX = W * 0.5;
-  const baseY = H * 0.86;
-  const roomR = Math.min(W, H) * 0.42;
-  const domeTop = H * 0.12;
-  const domeBottom = H * 0.62;
-  const slit = lerp(0.05, 0.44, domeOpen);
-
-  // rear sky opening
-  ctx.save();
-  ctx.beginPath();
-  ctx.ellipse(centerX, domeBottom * 0.96, roomR, roomR * 0.8, 0, Math.PI, Math.PI * 2);
-  ctx.rect(0,0,W,H);
-  ctx.clip('evenodd');
-  ctx.clearRect(0,0,W,H);
-  ctx.restore();
-
-  drawSceneFrame();
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(centerX, domeBottom, roomR, Math.PI, 0);
-  ctx.lineTo(centerX + roomR, domeBottom + roomR * 0.72);
-  ctx.lineTo(centerX - roomR, domeBottom + roomR * 0.72);
-  ctx.closePath();
-  ctx.clip();
-  const starMask = { cx:centerX, cy:domeBottom, r:roomR * 1.02 };
-  drawBackgroundStars(bgStars, t, 1, starMask);
-  drawRadial(centerX - roomR*0.15, domeBottom - roomR*0.12, roomR*0.8, 'rgba(76,97,157,.28)', 'rgba(255,255,255,0)', 1);
-  drawRadial(centerX + roomR*0.22, domeBottom - roomR*0.18, roomR*0.65, 'rgba(141,89,174,.22)', 'rgba(255,255,255,0)', 1);
-  ctx.restore();
-
-  // dome shell
-  const shellGrad = ctx.createLinearGradient(0,domeTop,0,domeBottom+roomR*0.72);
-  shellGrad.addColorStop(0,'#39425f');
-  shellGrad.addColorStop(1,'#1d243d');
-  ctx.fillStyle = shellGrad;
-  ctx.beginPath();
-  ctx.arc(centerX, domeBottom, roomR, Math.PI, 0);
-  ctx.lineTo(centerX + roomR, domeBottom + roomR * 0.72);
-  ctx.lineTo(centerX - roomR, domeBottom + roomR * 0.72);
-  ctx.closePath();
-  ctx.fill();
-
-  // dome panels and slit opening
-  const panelColorA = '#596481';
-  const panelColorB = '#4a5571';
-  for (let i = -6; i <= 6; i++) {
-    const x = centerX + (i / 6) * roomR;
-    ctx.strokeStyle = i % 2 ? panelColorA : panelColorB;
-    ctx.lineWidth = 2 * DPR;
-    ctx.beginPath();
-    ctx.moveTo(x, domeBottom - Math.sqrt(Math.max(0, roomR*roomR - (x-centerX)*(x-centerX))));
-    ctx.lineTo(x, domeBottom + roomR*0.7);
-    ctx.stroke();
-  }
-
-  const openShift = roomR * slit * 0.6;
-  const slitWidth = roomR * slit;
-  const slitGradient = ctx.createLinearGradient(0, domeTop, 0, domeBottom);
-  slitGradient.addColorStop(0, '#0a1026');
-  slitGradient.addColorStop(1, '#132248');
-
-  // left dome panel
-  ctx.fillStyle = '#55607d';
-  ctx.beginPath();
-  ctx.moveTo(centerX - slitWidth * 0.55 - openShift, domeTop + 6);
-  ctx.quadraticCurveTo(centerX - roomR*0.4 - openShift, domeTop + 8, centerX - roomR + 12, domeBottom + roomR*0.25);
-  ctx.lineTo(centerX - roomR + 22, domeBottom + roomR*0.65);
-  ctx.lineTo(centerX - slitWidth*0.9 - openShift, domeBottom + 4);
-  ctx.closePath();
-  ctx.fill();
-
-  // right dome panel
-  ctx.beginPath();
-  ctx.moveTo(centerX + slitWidth * 0.55 + openShift, domeTop + 6);
-  ctx.quadraticCurveTo(centerX + roomR*0.4 + openShift, domeTop + 8, centerX + roomR - 12, domeBottom + roomR*0.25);
-  ctx.lineTo(centerX + roomR - 22, domeBottom + roomR*0.65);
-  ctx.lineTo(centerX + slitWidth*0.9 + openShift, domeBottom + 4);
-  ctx.closePath();
-  ctx.fill();
-
-  // slit view to sky
-  ctx.fillStyle = slitGradient;
-  ctx.beginPath();
-  ctx.moveTo(centerX - slitWidth*0.45, domeTop + 6);
-  ctx.lineTo(centerX + slitWidth*0.45, domeTop + 6);
-  ctx.lineTo(centerX + slitWidth*0.95, domeBottom + 6);
-  ctx.lineTo(centerX - slitWidth*0.95, domeBottom + 6);
-  ctx.closePath();
-  ctx.fill();
-  for (let i = 0; i < 18; i++) {
-    const sx = centerX - slitWidth*0.35 + (i/17) * slitWidth*0.7;
-    const sy = domeTop + 18 + (i % 5) * 25;
-    drawStar(sx, sy, 1.2 + (i%3)*0.4, '#fff5d7', 0.8);
-  }
-
-  // side walls
-  const wallGrad = ctx.createLinearGradient(0,domeBottom,0,baseY);
-  wallGrad.addColorStop(0,'#31253b');
-  wallGrad.addColorStop(1,'#171423');
-  ctx.fillStyle = wallGrad;
-  ctx.fillRect(W*0.05, H*0.47, W*0.17, H*0.36);
-  ctx.fillRect(W*0.78, H*0.47, W*0.17, H*0.36);
-
-  // floor
-  const floorGrad = ctx.createLinearGradient(0,H*0.6,0,H);
-  floorGrad.addColorStop(0,'#7b563f');
-  floorGrad.addColorStop(1,'#493224');
-  ctx.fillStyle = floorGrad;
-  ctx.beginPath();
-  ctx.moveTo(W*0.12, H*0.68);
-  ctx.lineTo(W*0.88, H*0.68);
-  ctx.lineTo(W*0.98, H*0.96);
-  ctx.lineTo(W*0.02, H*0.96);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(255,231,189,.12)';
-  for (let i = 0; i < 12; i++) {
-    const x = lerp(W*0.1, W*0.9, i/11);
-    ctx.beginPath();
-    ctx.moveTo(x, H*0.68);
-    ctx.lineTo(x + lerp(-W*0.05, W*0.05, i/11), H*0.96);
-    ctx.stroke();
-  }
-
-  // telescope shadow
-  ctx.fillStyle = 'rgba(0,0,0,.22)';
-  ctx.beginPath();
-  ctx.ellipse(W*0.48, H*0.82, W*0.18, H*0.05, -0.18, 0, Math.PI*2);
-  ctx.fill();
-
-  // tripod legs
-  function drawLeg(x1,y1,x2,y2,col='#b79061') {
-    ctx.strokeStyle = col;
-    ctx.lineWidth = 10 * DPR;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(x1,y1);
-    ctx.lineTo(x2,y2);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,234,196,.18)';
-    ctx.lineWidth = 3 * DPR;
-    ctx.beginPath();
-    ctx.moveTo(x1-1*DPR,y1-1*DPR);
-    ctx.lineTo(x2-1*DPR,y2-1*DPR);
-    ctx.stroke();
-  }
-  drawLeg(W*0.46, H*0.62, W*0.36, H*0.86);
-  drawLeg(W*0.48, H*0.62, W*0.50, H*0.88);
-  drawLeg(W*0.51, H*0.62, W*0.62, H*0.84);
-
-  // central mount
-  drawRadial(W*0.485, H*0.625, W*0.03, 'rgba(255,226,169,.35)', 'rgba(255,255,255,0)', 1);
-  drawRadial(W*0.485, H*0.625, W*0.018, '#d5b17a', '#7a5a3d', 1);
-  drawRadial(W*0.485, H*0.675, W*0.015, '#63495d', '#2e2230', 1);
-
-  // telescope body
-  ctx.save();
-  ctx.translate(W*0.485, H*0.60);
-  ctx.rotate(-0.56);
-  const bodyW = W * 0.22;
-  const bodyH = H * 0.06;
-  roundedRectPath(-bodyW*0.45, -bodyH*0.5, bodyW*0.82, bodyH, bodyH*0.45);
-  const brass = ctx.createLinearGradient(-bodyW*0.45,0,bodyW*0.45,0);
-  brass.addColorStop(0,'#7a6047');
-  brass.addColorStop(0.28,'#d7b485');
-  brass.addColorStop(0.7,'#c3975a');
-  brass.addColorStop(1,'#8f6a45');
-  ctx.fillStyle = brass;
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(255,236,196,.35)';
-  ctx.lineWidth = 2*DPR;
-  ctx.stroke();
-  roundedRectPath(bodyW*0.1, -bodyH*0.62, bodyW*0.26, bodyH*1.24, bodyH*0.5);
-  const eyeGrad = ctx.createLinearGradient(bodyW*0.1,0,bodyW*0.38,0);
-  eyeGrad.addColorStop(0,'#37537e');
-  eyeGrad.addColorStop(1,'#0f213d');
-  ctx.fillStyle = eyeGrad;
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(255,248,223,.18)';
-  ctx.stroke();
-  drawRadial(bodyW*0.38,0,bodyH*0.85,'rgba(139,196,235,.5)','rgba(7,15,31,1)',1);
-  roundedRectPath(-bodyW*0.60,-bodyH*0.34,bodyW*0.18,bodyH*0.68,bodyH*0.34);
-  ctx.fillStyle = '#58455b';
-  ctx.fill();
-  ctx.restore();
-
-  // side table / lever
-  ctx.fillStyle = '#7f5b45';
-  ctx.fillRect(W*0.79, H*0.67, W*0.09, H*0.12);
-  ctx.fillStyle = '#5d402f';
-  ctx.fillRect(W*0.81, H*0.79, W*0.02, H*0.08);
-  ctx.fillRect(W*0.85, H*0.79, W*0.02, H*0.08);
-  drawRadial(W*0.84, H*0.66, W*0.05, 'rgba(255,214,154,.33)','rgba(255,255,255,0)', 1);
-  drawRadial(W*0.84, H*0.66, W*0.012, '#ffd791','#946034',1);
-  // lever
-  ctx.save();
-  ctx.translate(W*0.79, H*0.63);
-  ctx.rotate(-0.85 + domeOpen*0.65);
-  ctx.fillStyle = '#b89063';
-  ctx.fillRect(-3*DPR, -26*DPR, 6*DPR, 32*DPR);
-  drawRadial(0,-32*DPR, 14*DPR, '#f1c586', '#8b5e39', 1);
-  ctx.restore();
-
-  // soft room glows and badge hints
-  drawRadial(W*0.84, H*0.66, 65*DPR, 'rgba(255,199,136,.14)', 'rgba(255,255,255,0)', 1);
-  drawRadial(W*0.18, H*0.68, 54*DPR, 'rgba(255,208,165,.08)', 'rgba(255,255,255,0)', 1);
-  drawRadial(W*0.48, H*0.56, 95*DPR, 'rgba(255,224,180,.06)', 'rgba(255,255,255,0)', 1);
-
-  setHotspot('lever', W*0.79, H*0.61, Math.max(28, Math.min(W,H)*0.05));
-  setHotspot('telescope', W*0.54, H*0.53, Math.max(64, Math.min(W,H)*0.12));
-
-  // subtle pulse on interactive items
-  if (!state.openDome) {
-    drawRadial(roomHotspots.lever.x, roomHotspots.lever.y, roomHotspots.lever.r * (1.3 + 0.08*Math.sin(t*0.005)), 'rgba(255,225,165,.14)','rgba(255,255,255,0)',1);
-  } else {
-    drawRadial(roomHotspots.telescope.x, roomHotspots.telescope.y, roomHotspots.telescope.r * (1.05 + 0.06*Math.sin(t*0.005)), 'rgba(170,203,255,.12)','rgba(255,255,255,0)',1);
-  }
+// 3D scene: world-space meshes, perspective camera, diffuse illumination and contact shadows.
+const V={add:(a,b)=>a.map((x,i)=>x+b[i]),sub:(a,b)=>a.map((x,i)=>x-b[i]),mul:(a,s)=>a.map(x=>x*s),dot:(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit:a=>a.map(x=>x/(Math.hypot(...a)||1))};
+let roomYaw=0,roomYawTarget=0,roomDrag=null,roomEntered=performance.now(),ocularScreen=null;
+const roomMesh=[];
+function meshFace(p,c,em=0){roomMesh.push({p,c,em});}
+function meshQuad(a,b,c,d,col,em=0){meshFace([a,b,c,d],col,em)}
+function box3(x,y,z,w,h,d,c){let a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],e=[x-w/2,y,z+d/2],f=[x+w/2,y,z+d/2],u=p=>[p[0],p[1]+h,p[2]];meshQuad(a,e,f,b,c);meshQuad(u(a),u(b),u(f),u(e),c);meshQuad(a,b,u(b),u(a),c);meshQuad(b,f,u(f),u(b),c);meshQuad(f,e,u(e),u(f),c);meshQuad(e,a,u(a),u(e),c)}
+function cylinder3(a,b,r1,r2,c,n=20,cap=true,em=0){let axis=V.unit(V.sub(b,a)),u=V.unit(V.cross(axis,Math.abs(axis[1])>.95?[1,0,0]:[0,1,0])),v=V.cross(axis,u);let ring=(p,r,i)=>V.add(p,V.add(V.mul(u,r*Math.cos(i*2*Math.PI/n)),V.mul(v,r*Math.sin(i*2*Math.PI/n))));for(let i=0;i<n;i++)meshQuad(ring(a,r1,i),ring(a,r1,i+1),ring(b,r2,i+1),ring(b,r2,i),c,em);if(cap){meshFace(Array.from({length:n},(_,i)=>ring(a,r1,i)),c,em);meshFace(Array.from({length:n},(_,i)=>ring(b,r2,i)),c,em)}}
+function floorShadow(x,z,rx,rz){for(let i=0;i<3;i++){let r=1+i*.17;meshFace(Array.from({length:32},(_,j)=>[x+Math.cos(j*Math.PI/16)*rx*r,.017+i*.001,z+Math.sin(j*Math.PI/16)*rz*r]),['#49332a','#624638','#75533f'][i],.25)}}
+function drawRoom(t,approach=0){
+  drawSceneFrame();drawBackgroundStars(bgStars,t,.45);roomMesh.length=0;
+  const R=4.15,wallH=1.95,roofH=3.05,arcStart=.43*Math.PI,arcEnd=1.57*Math.PI;
+  const floor=(r,a,y=0)=>[Math.sin(a)*r,y,Math.cos(a)*r];
+  const roof=(a,e,r=R)=>[Math.sin(a)*Math.cos(e)*r,wallH+Math.sin(e)*roofH,Math.cos(a)*Math.cos(e)*r];
+  // A single cutaway room, not detached shell pieces. The hemisphere stays on its wall ring.
+  for(let i=0;i<56;i++){let a=i*Math.PI/28,b=(i+1)*Math.PI/28;meshQuad(floor(R,a,-.25),floor(R,b,-.25),floor(R,b),floor(R,a),'#51382e');}
+  for(let i=0;i<23;i++){let z=-R+i*2*R/23,z2=z+2*R/23-.018,x1=Math.sqrt(Math.max(0,R*R-z*z)),x2=Math.sqrt(Math.max(0,R*R-z2*z2));for(let k=0;k<5;k++){let u=k/5,v=(k+1)/5;let a=-x1+2*x1*u,b=-x1+2*x1*v,c=-x2+2*x2*u,d=-x2+2*x2*v;meshQuad([a,0,z],[b-.012,0,z],[d-.012,0,z2],[c,0,z2],['#ad7950','#996441','#b27e54','#a16e48'][(i+k*3)%4]);}}
+  // Rear curved wall and continuous brass tracks.
+  for(let i=0;i<40;i++){let a=lerp(arcStart,arcEnd,i/40),b=lerp(arcStart,arcEnd,(i+1)/40);meshQuad(floor(R,a),floor(R,b),floor(R,b,wallH),floor(R,a,wallH),i%2?'#655162':'#6d596b');meshQuad(floor(R-.025,a,.08),floor(R-.025,b,.08),floor(R-.025,b,.29),floor(R-.025,a,.29),'#9a704c');for(let yy of [1.80,1.96,2.02])meshQuad(floor(R-.045,a,yy),floor(R-.045,b,yy),floor(R-.045,b,yy+.055),floor(R-.045,a,yy+.055),'#a88a61');if(i%5===0)cylinder3(floor(R-.08,a,.25),floor(R-.08,a,1.79),.045,.045,'#b18e6d',8);}
+  // Fixed shell with a narrow opening and two shutters rotating along its curved surface.
+  const slit=.31;const makeShell=(a0,a1,r,col,segments=13)=>{for(let i=0;i<segments;i++){let a=lerp(a0,a1,i/segments),b=lerp(a0,a1,(i+1)/segments);for(let j=0;j<10;j++){let e=j*Math.PI/20,f=(j+1)*Math.PI/20;meshQuad(roof(a,e,r),roof(b,e,r),roof(b,f,r),roof(a,f,r),i%3===0?'#68768a':col);}}};
+  makeShell(arcStart,Math.PI-slit,R,'#4a596f',15);makeShell(Math.PI+slit,arcEnd,R,'#4a596f',15);
+  makeShell(Math.PI-slit-domeOpen*slit,Math.PI-domeOpen*slit,R+.065,'#7a8392',5);
+  makeShell(Math.PI+domeOpen*slit,Math.PI+slit+domeOpen*slit,R+.065,'#7a8392',5);
+  for(let a of [arcStart,Math.PI-slit,Math.PI+slit,arcEnd,Math.PI-domeOpen*slit,Math.PI+domeOpen*slit])for(let j=0;j<12;j++)cylinder3(roof(a,j*Math.PI/24,R+.09),roof(a,(j+1)*Math.PI/24,R+.09),.035,.035,'#b5a88d',6);
+  // Telescope. All leg feet, joints, optical tube, lens and ocular occupy world coordinates.
+  let pivot=[0,1.50,.17],rear=[-.50,1.57,1.18],front=[.68,2.82,-1.24],dir=V.unit(V.sub(front,rear)),along=(p,s)=>V.add(p,V.mul(dir,s));
+  for(let a of [0,2.094,4.188]){let foot=[Math.cos(a)*1.05,.045,.17+Math.sin(a)*1.05];floorShadow(foot[0],foot[2],.22,.18);cylinder3(foot,pivot,.085,.10,'#bc9361',12);cylinder3(foot,V.add(foot,[0,.13,0]),.12,.10,'#523d34',12);}
+  floorShadow(.05,.2,.75,.54);cylinder3([0,.72,.17],pivot,.085,.15,'#775d50',16);cylinder3([0,1.40,.17],[0,1.67,.17],.26,.23,'#b78c55',20);cylinder3(rear,front,.25,.37,'#d5bd95',32);for(let s of [.18,.77,1.6])cylinder3(along(rear,s),along(rear,s+.12),.31+s*.018,.31+s*.018,'#9b7345',28);cylinder3(along(front,-.18),along(front,.17),.43,.43,'#9b774c',32);cylinder3(along(front,.171),along(front,.181),.345,.345,'#233b53',32,true,.15);cylinder3(along(front,.182),along(front,.19),.245,.245,'#527a91',28,true,.2);cylinder3(along(rear,-.31),rear,.12,.17,'#574a43',24);cylinder3(along(rear,-.42),along(rear,-.31),.18,.18,'#302b31',24);cylinder3(along(rear,-.435),along(rear,-.425),.115,.115,'#4c7793',24,true,.3);cylinder3([.19,1.43,.33],[.54,1.43,.33],.07,.07,'#b78c59',12);cylinder3([.54,1.43,.33],[.60,1.43,.33],.13,.13,'#5a443f',16);
+  // Work desk, maps, books, brass lamp and lever mounted on its own box.
+  for(let x of [2.0,3.06])for(let z of [-1.05,.13]){floorShadow(x,z,.13,.13);box3(x,0,z,.12,.91,.12,'#654634');}box3(2.53,.91,-.46,1.35,.13,1.48,'#a77750');box3(2.29,1.04,-.32,.53,.025,.64,'#e4d1a7');for(let j=0;j<3;j++)box3(2.96,1.04+j*.09,-.87,.36,.083,.50,['#7c4956','#9f7a4f','#4e6370'][j]);cylinder3([2.98,1.04,-.12],[2.98,1.12,-.12],.19,.19,'#a78250');cylinder3([2.98,1.1,-.12],[2.98,1.52,-.12],.045,.045,'#aa8050');cylinder3([2.98,1.43,-.12],[2.98,1.68,-.12],.30,.12,'#e1bb7a',24,true,.45);box3(2.05,1.04,.06,.30,.12,.29,'#674f49');let leverBase=[2.05,1.16,.06],leverTip=[2.05+lerp(-.16,.17,domeOpen),1.60,.09];cylinder3(leverBase,leverTip,.039,.039,'#bdb096',12);cylinder3(V.add(leverTip,[-.075,0,0]),V.add(leverTip,[.075,0,0]),.09,.09,'#b64d58',16);
+  // Left bookcase/cabinet, star chart on the curved wall.
+  box3(-2.75,0,-.7,1.05,1.14,.65,'#815737');box3(-2.75,1.14,-.7,1.17,.09,.75,'#b68b5c');for(let i=0;i<6;i++)box3(-3.10+i*.13,1.23,-.72,.10,.35+(i%3)*.06,.31,['#9f6268','#788a84','#ad8758'][i%3]);box3(-2.35,1.22,-.65,.30,.05,.42,'#ead4ab');
+  // Camera at human height, with a small orbit and a genuine perspective projection.
+  roomYaw=lerp(roomYaw,roomYawTarget,reducedMotion?1:.09);const intro=reducedMotion?1:ease((t-roomEntered)/1500);let a=roomYaw-.13*(1-intro);let eye=[Math.sin(a)*9.2,3.18+.25*(1-intro),Math.cos(a)*9.2],target=[0,2.00,-.4];let ocular=along(rear,-.44);let f=V.unit(V.sub(target,eye)),right=V.unit(V.cross(f,[0,1,0])),up=V.cross(right,f),focal=Math.min(W/9.3,H/6.2)*9.1;let proj=p=>{let q=V.sub(p,eye),z=V.dot(q,f);return [W*.5+V.dot(q,right)*focal/z,H*.53-V.dot(q,up)*focal/z,z]};
+  let pp=roomMesh.map(o=>{let p=o.p.map(proj),n=V.unit(V.cross(V.sub(o.p[1],o.p[0]),V.sub(o.p[2],o.p[0]))),lit=.63+.31*Math.abs(V.dot(n,V.unit([-.7,.9,.55])))+o.em*.2;let c=parseInt(o.c.slice(1),16);let col=`rgb(${Math.min(255,Math.round((c>>16)*lit+12))},${Math.min(255,Math.round(((c>>8)&255)*lit+6))},${Math.min(255,Math.round((c&255)*lit+3))})`;return {p,z:p.reduce((s,v)=>s+v[2],0)/p.length,col};}).filter(o=>o.p.every(p=>p[2]>.1)).sort((a,b)=>b.z-a.z);
+  for(let o of pp){ctx.fillStyle=o.col;ctx.beginPath();o.p.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill();ctx.strokeStyle=o.col;ctx.lineWidth=.7;ctx.stroke();}
+  let lp=proj([2.98,1.54,-.12]);drawRadial(lp[0],lp[1],Math.max(28,focal/lp[2]*.8),'rgba(255,193,109,.25)','transparent');let le=proj(leverTip),te=proj(pivot),oc=proj(ocular);ocularScreen=oc;
+  setHotspot('lever',le[0],le[1],Math.max(22*DPR,focal/le[2]*.28));setHotspot('telescope',te[0],te[1],Math.max(55*DPR,focal/te[2]*.9));
+  let hs=state.openDome?roomHotspots.telescope:roomHotspots.lever;drawRadial(hs.x,hs.y,hs.r*.9,'rgba(255,225,165,.12)','transparent',.7+.3*Math.sin(t*.004));
 }
 
 function drawScopeViewBackground(t) {
@@ -622,7 +439,7 @@ function drawConstellationShape(points, color, progress = points.length, breaks 
       if (i === 0 || breaks.includes(i)) ctx.moveTo(points[i][0], points[i][1]);
       else ctx.lineTo(points[i][0], points[i][1]);
     }
-    if (pointer && progress < points.length) {
+    if (withPending && pointer && progress < points.length && !breaks.includes(progress)) {
       ctx.lineTo(pointer[0], pointer[1]);
     }
     ctx.stroke();
@@ -631,7 +448,7 @@ function drawConstellationShape(points, color, progress = points.length, breaks 
     const completed = i < progress;
     const next = i === progress;
     const baseColor = completed ? color : '#eef3ff';
-    const radius = completed ? 5.2 : next ? 4.7 : 3.4;
+    const radius = completed ? 5.2 : next ? 5.8+1.6*Math.sin(lastTime*.005) : 3.4;
     drawRadial(p[0], p[1], (next ? 18 : 12) * DPR, completed ? `${baseColor}88` : 'rgba(255,255,255,.18)', 'rgba(255,255,255,0)', next ? 0.9 : 0.55);
     drawStar(p[0], p[1], radius * DPR * 0.44, completed ? baseColor : '#f8f3e7', completed ? 1 : 0.85);
   });
@@ -691,18 +508,20 @@ function drawTrace(t) {
   ctx.fillStyle = 'rgba(255,245,221,.82)';
   ctx.font = `${18 * DPR}px Georgia`;
   ctx.textAlign = 'center';
-  ctx.fillText(def.name, W * 0.5, H * 0.15);
+  ctx.fillText(def.name, W * 0.5, H * 0.13);
   ctx.font = `${13 * DPR}px system-ui`;
   ctx.fillStyle = 'rgba(247,236,210,.82)';
-  ctx.fillText(traceState.review ? 'Constelación revisitable del atlas' : 'Arrastra o toca las estrellas en orden, amor', W * 0.5, H * 0.19);
+  
 
   const pointerPx = [pointerNorm[0] * W, pointerNorm[1] * H];
   drawConstellationShape(points, def.color, traceState.review ? points.length : traceState.progress, def.breaks || [], !traceState.review && traceState.drawing, pointerPx);
+  if(celebrationBurstAt&&traceState.review){let u=clamp((t-celebrationBurstAt)/1400);if(u<1){let {cx,cy,r}=viewCircle();for(let i=0;i<25;i++){let a=i*2.399;drawStar(cx+Math.cos(a)*r*u*.85,cy+Math.sin(a)*r*u*.85,2.4*DPR,def.color,1-u);}}}
 
   if (def.id === 'berry' && def.decoration) {
+    if(traceState.review){const {cx,cy,r}=viewCircle(),scale=r*.60;ctx.strokeStyle='#a1df9b';ctx.lineWidth=1.6*DPR;ctx.beginPath();for(let i=0;i<def.decoration.length;i++){let p=def.decoration[i];i?ctx.lineTo(cx+p[0]*scale,cy+p[1]*scale):ctx.moveTo(cx+p[0]*scale,cy+p[1]*scale)}ctx.stroke();}
     def.decoration.forEach((pt, idx) => {
       const { cx, cy, r } = viewCircle();
-      const scale = r * 0.22;
+      const scale = r * (def.id==='initials'?.43:.60);
       const x = cx + pt[0] * scale;
       const y = cy + pt[1] * scale;
       drawStar(x, y, (idx % 2 ? 1.8 : 2.2) * DPR, '#97dd8e', 0.9);
@@ -712,7 +531,7 @@ function drawTrace(t) {
 
 function drawFlight(t) {
   drawSceneFrame();
-  const p = clamp((t - flightAt) / 3600);
+  const p = clamp((t - flightAt) / (reducedMotion?100:4200));
   const centerX = W * 0.5;
   const centerY = H * 0.52;
   const warp = ease(p);
@@ -747,99 +566,18 @@ function drawFlight(t) {
   }
 }
 
-function drawGalaxy(t) {
-  drawSceneFrame();
-  // nebulae
-  drawRadial(W*0.26, H*0.34, Math.min(W,H)*0.28, 'rgba(100,76,184,.32)', 'rgba(255,255,255,0)', 1);
-  drawRadial(W*0.72, H*0.64, Math.min(W,H)*0.34, 'rgba(77,121,183,.22)', 'rgba(255,255,255,0)', 1);
-  drawRadial(W*0.56, H*0.45, Math.min(W,H)*0.2, 'rgba(237,153,193,.16)', 'rgba(255,255,255,0)', 1);
-  drawBackgroundStars(galaxyStars, t, 1);
-
-  const pNow = t * 0.001;
-  galaxyPlanets.forEach((pl, idx) => {
-    const bobX = Math.sin(pNow * 0.3 * pl.drift + idx) * 0.015;
-    const bobY = Math.cos(pNow * 0.37 * pl.drift + idx) * 0.02;
-    const x = (pl.x + bobX) * W;
-    const y = (pl.y + bobY) * H;
-    const r = pl.r * Math.min(W,H);
-    pl._px = x; pl._py = y; pl._pr = r;
-
-    ctx.save();
-    ctx.translate(x,y);
-    if (pl.ring) {
-      ctx.strokeStyle = 'rgba(250,227,188,.65)';
-      ctx.lineWidth = 5 * DPR;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, r*1.7, r*0.48, -0.25, 0, Math.PI*2);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(250,227,188,.24)';
-      ctx.lineWidth = 12 * DPR;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, r*1.55, r*0.36, -0.25, 0, Math.PI*2);
-      ctx.stroke();
-    }
-
-    const grad = ctx.createRadialGradient(-r*0.35, -r*0.45, 0, 0, 0, r);
-    grad.addColorStop(0, pl.colorA);
-    grad.addColorStop(0.58, pl.colorA);
-    grad.addColorStop(1, pl.colorB);
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(0,0,r,0,Math.PI*2);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,249,228,.15)';
-    ctx.lineWidth = 2 * DPR;
-    ctx.stroke();
-    drawRadial(0,0,r*1.55, pl.special ? 'rgba(255,226,157,.28)' : 'rgba(255,255,255,.08)', 'rgba(255,255,255,0)', 1);
-    ctx.fillStyle = 'rgba(0,0,0,.12)';
-    ctx.beginPath();
-    ctx.arc(r*0.14, r*0.14, r*0.82, Math.PI*1.05, Math.PI*1.95);
-    ctx.fill();
-    if (pl.special) {
-      ctx.fillStyle = '#fff2d0';
-      ctx.font = `${Math.max(16, r*0.33)}px serif`;
-      ctx.textAlign = 'center';
-      ctx.fillText('♡', 0, r*0.12);
-      if (!reducedMotion) {
-        const halo = 1 + 0.04 * Math.sin(t * 0.003 + idx);
-        drawRadial(0,0,r*2.1*halo,'rgba(255,228,171,.18)','rgba(255,255,255,0)',1);
-      }
-    }
-    ctx.restore();
-  });
-
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffe8bb';
-  ctx.font = `${22 * DPR}px Georgia`;
-  ctx.fillText('Toca un planeta para explorarlo, amor', W*0.5, H*0.12);
-  ctx.font = `${13 * DPR}px system-ui`;
-  ctx.fillStyle = 'rgba(250,240,215,.85)';
-  ctx.fillText('El planetita del corazón guarda tu cartita final.', W*0.5, H*0.16);
+let galaxyPan=[0,0],galaxyDrag=null,planetFocus=null,planetAt=0,planetPresented=false;
+const sphereCache=new Map();
+function sphereSprite(pl,t){const frame=reducedMotion?0:Math.floor(t/320)%40,key=pl.id+':'+frame;if(sphereCache.has(key))return sphereCache.get(key);const size=176,im=document.createElement('canvas');im.width=im.height=size;let c=im.getContext('2d'),data=c.createImageData(size,size),hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)],a=hex(pl.colorA),b=hex(pl.colorB),rot=frame*Math.PI/20;for(let y=0;y<size;y++)for(let x=0;x<size;x++){let u=(x+.5-size/2)/(size/2-1),v=(y+.5-size/2)/(size/2-1),q=u*u+v*v;if(q>1)continue;let z=Math.sqrt(1-q),lon=Math.atan2(u,z)+rot,lat=Math.asin(v),noise=.52+.20*Math.sin(lat*17+Math.sin(lon*4)*1.9)+.12*Math.sin(lon*7+lat*13)+.08*Math.cos(lon*17-lat*20),light=.18+.82*Math.max(0,-u*.52-v*.48+z*.70),rim=Math.pow(1-z,4)*.18,idx=(y*size+x)*4;for(let k=0;k<3;k++)data.data[idx+k]=Math.min(255,(a[k]*(.45+noise*.55)+b[k]*(.55-noise*.55))*light+rim*a[k]);data.data[idx+3]=Math.min(255,(1-q)*size*155);}c.putImageData(data,0,0);sphereCache.set(key,im);if(sphereCache.size>28)sphereCache.delete(sphereCache.keys().next().value);return im;}
+const dust=createStars(900,8430);
+function drawGalaxy(t){drawSceneFrame();let cx=W*(.51+galaxyPan[0]*.35),cy=H*(.50+galaxyPan[1]*.35),R=Math.min(W,H)*.63;drawRadial(cx,cy,R*1.2,'rgba(108,63,164,.46)','transparent');drawRadial(cx+R*.4,cy-R*.25,R*.85,'rgba(69,111,193,.28)','transparent');drawRadial(cx-R*.35,cy+R*.18,R*.65,'rgba(208,110,160,.18)','transparent');drawBackgroundStars(galaxyStars,t,1);ctx.save();ctx.translate(cx,cy);ctx.rotate(-.38);for(let i=0;i<dust.length;i++){let s=dust[i],r=Math.sqrt(s.x)*R,ang=(i%3)*Math.PI*2/3+r/R*5.6+(s.y-.5)*.95;ctx.fillStyle=i%3===0?'#e6b2ca':i%3===1?'#b2b4f9':'#f4dcb1';ctx.globalAlpha=.15+s.a*.48;ctx.beginPath();ctx.arc(Math.cos(ang)*r,Math.sin(ang)*r*.45,(.35+s.r*.46)*DPR,0,Math.PI*2);ctx.fill();}ctx.restore();drawRadial(cx,cy,R*.28,'rgba(255,220,172,.5)','transparent');
+  const focusP=planetFocus?ease((t-planetAt)/(reducedMotion?50:1700)):0;
+  galaxyPlanets.forEach((pl,i)=>{let x=(pl.x+galaxyPan[0]+Math.sin(t*.00028+i)*.012)*W,y=(pl.y+galaxyPan[1]+Math.cos(t*.00034+i)*.015)*H,r=pl.r*Math.min(W,H)*1.12;if(planetFocus){if(pl!==planetFocus){ctx.globalAlpha=1-focusP;}else{x=lerp(x,W*.5,focusP);y=lerp(y,H*.51,focusP);r=lerp(r,Math.min(W,H)*.34,focusP);}}pl._px=x;pl._py=y;pl._pr=r;ctx.save();ctx.translate(x,y);drawRadial(0,0,r*(pl.special?2.1:1.5),pl.special?'rgba(255,218,138,.22)':'rgba(135,169,255,.12)','transparent');if(pl.ring){ctx.save();ctx.rotate(-.29);for(let j=0;j<5;j++){ctx.strokeStyle=`rgba(238,213,174,${.26+j*.09})`;ctx.lineWidth=2*DPR;ctx.beginPath();ctx.ellipse(0,0,r*(1.42+j*.105),r*(.34+j*.034),0,Math.PI,2*Math.PI);ctx.stroke();}ctx.restore();}ctx.drawImage(sphereSprite(pl,t),-r,-r,r*2,r*2);if(pl.ring){ctx.save();ctx.rotate(-.29);for(let j=0;j<5;j++){ctx.strokeStyle=`rgba(238,213,174,${.35+j*.09})`;ctx.lineWidth=2*DPR;ctx.beginPath();ctx.ellipse(0,0,r*(1.42+j*.105),r*(.34+j*.034),0,0,Math.PI);ctx.stroke();}ctx.restore();}if(pl.special){ctx.font=`${r*.51}px Georgia`;ctx.textAlign='center';ctx.fillStyle='#fff0cb';ctx.fillText('♡',0,r*.17);for(let j=0;j<9;j++){let a=j*6.283/9+t*.00045;drawStar(Math.cos(a)*r*1.25,Math.sin(a)*r*.95,1.3*DPR,'#ffdf9c',.7);}}ctx.restore();ctx.globalAlpha=1;});
+  if(planetFocus&&focusP>=1&&!planetPresented){let p=planetFocus;planetPresented=true;mode='galaxy';if(p.special)revealLetter();else{$('planetTitle').textContent=p.name;$('planetText').textContent=p.text;$('planetCard').hidden=false;}updateUI();}
 }
+function drawOcularTransition(t){const p=clamp((t-ocularTransitionAt)/(reducedMotion?100:2100));drawRoom(t);let spot=ocularScreen||[W*.48,H*.56],q=ease(p),scale=1+q*7;const copy=document.createElement('canvas');copy.width=W;copy.height=H;copy.getContext('2d').drawImage(canvas,0,0);ctx.fillStyle='#050811';ctx.fillRect(0,0,W,H);ctx.drawImage(copy,lerp(0,W*.5-spot[0]*scale,q),lerp(0,H*.53-spot[1]*scale,q),W*scale,H*scale);if(p>.48){ctx.save();ctx.globalAlpha=ease((p-.48)/.52);drawScopeViewBackground(t);ctx.restore();}if(p>=1){mode='map';updateUI();}}
 
-function drawOcularTransition(t) {
-  drawRoom(t);
-  const spot = roomHotspots.telescope || { x: W * 0.55, y: H * 0.53, r: W * 0.08 };
-  const p = clamp((t - ocularTransitionAt) / 1650);
-  const eased = ease(p);
-  const radius = lerp(spot.r, Math.max(W,H) * 1.05, eased);
-  ctx.save();
-  ctx.fillStyle = `rgba(0,0,0,${0.25 + 0.4 * eased})`;
-  ctx.fillRect(0,0,W,H);
-  ctx.globalCompositeOperation = 'destination-out';
-  ctx.beginPath();
-  ctx.arc(spot.x, spot.y, radius, 0, Math.PI*2);
-  ctx.fill();
-  ctx.restore();
-  if (p >= 1) {
-    mode = 'map';
-    updateUI();
-  }
-}
-
-function drawReview(t) {
-  drawTrace(t);
-}
+function drawReview(t) {drawTrace(t);}
 
 function render(now) {
   lastTime = now;
@@ -905,10 +643,10 @@ function updateControls() {
       controlButton('Volver al observatorio', () => { mode = 'room'; updateUI(); }),
       controlButton('Ver atlas', () => $('journal').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block:'nearest' }), 'secondary')
     );
-    if (foundAll() && !state.secretSeen) controlsEl.append(controlButton('Seguir a la estrella misteriosa ✦', () => beginFlight(), 'primary'));
+    if (foundAll() && state.secretSeen) controlsEl.append(controlButton('Regresar a nuestro universo ✦', () => {mode='galaxy';updateUI()}, 'primary'));
   } else if (mode === 'trace' || mode === 'review') {
     controlsEl.append(
-      controlButton('Regresar al cielo', () => { mode = 'map'; traceState.review = false; currentReview = -1; updateUI(); }, 'primary')
+      controlButton('Regresar al cielo', () => { $('celebration').hidden=true;mode = 'map'; traceState.review = false; currentReview = -1; updateUI(); }, 'primary')
     );
   } else if (mode === 'galaxy') {
     controlsEl.append(
@@ -916,17 +654,17 @@ function updateControls() {
       controlButton('Descargar postal', downloadPostal, 'secondary')
     );
   } else if (mode === 'flight') {
-    controlsEl.append(controlButton('Viajando...', ()=>{}, 'secondary')).lastChild.disabled = true;
+    const b=controlButton('Viajando...',()=>{},'secondary');b.disabled=true;controlsEl.append(b);
   }
 }
 
 function updateHintByMode() {
   if (mode === 'room') {
-    setHint(state.openDome ? 'La cúpula ya está abierta. Toca el telescopio o usa el botón para mirar el cielo.' : 'Toca la palanca para abrir la cúpula del observatorio.');
+    setHint(state.openDome ? 'Toca el telescopio para mirar el cielo. Arrastra la escena para girar.' : 'Toca la palanca para abrir la cúpula. Puedes girar la vista arrastrando.');
   } else if (mode === 'scope') {
     setHint('Acercándonos al ocular...');
   } else if (mode === 'map') {
-    setHint(foundAll() ? 'Nuestro cielo ya está completo. Ahora sigue la estrella misteriosa del centro.' : 'Desde aquí puedes descubrir constelaciones naturales. Tócalas para empezar o revisa el atlas.');
+    setHint(foundAll() ? 'Nuestro cielo ya está completo. Ahora sigue la estrella misteriosa del centro.' : 'Toca un grupo de estrellas para descubrir su constelación.');
   } else if (mode === 'trace') {
     setHint('Conecta las estrellas con toques o arrastrando, amorcito.');
   } else if (mode === 'review') {
@@ -934,17 +672,17 @@ function updateHintByMode() {
   } else if (mode === 'flight') {
     setHint('Déjate llevar...');
   } else if (mode === 'galaxy') {
-    setHint('Explora los planetas. El del corazoncito guarda la cartita final.');
+    setHint('Arrastra el universo y toca un planeta para descubrirlo.');
   }
 }
 
-function updateUI() {
-  reticleEl.hidden = !(mode === 'map' || mode === 'trace' || mode === 'review');
-  $('sceneBadge').textContent = mode === 'galaxy' ? '✦ NUESTRO UNIVERSO SECRETO' : mode === 'trace' || mode === 'review' ? '✦ VISIÓN DEL TELESCOPIO' : '✦ NUESTRO OBSERVATORIO';
+function updateUI() {if(mode!=='galaxy'){letterVisible=false;$('planetCard').hidden=true;planetFocus=null;planetPresented=false;}
+  reticleEl.hidden = true;
+  $('sceneBadge').textContent = mode === 'galaxy' ? '✦ NUESTRO UNIVERSO SECRETO' : mode === 'trace' || mode === 'review' || mode === 'map' ? '✦ VISIÓN DEL TELESCOPIO' : '✦ NUESTRO OBSERVATORIO';
   $('universeLetter').hidden = !letterVisible;
   $('keep').disabled = state.saved;
   $('keep').textContent = state.saved ? 'Ya guardadito ♡' : 'Guardar en mi cielito ♡';
-  $('saveNote').textContent = state.saved ? 'Guardadito. Cuando regreses, tu universo seguirá esperándote aquí. ♡' : 'Tu progreso se guardará para que puedas regresar a este universo cuando quieras.';
+  $('saveNote').textContent = state.saved ? (storageOK?'Guardadito. Cuando regreses, tu universo seguirá esperándote aquí. ♡':'No se pudo guardar en este navegador. Conserva tu postal.') : 'Tu progreso se guardará para que puedas regresar a este universo cuando quieras.';
   updateJournal();
   updateControls();
   updateHintByMode();
@@ -954,8 +692,8 @@ function toggleDome() {
   state.openDome = !state.openDome;
   domeTarget = state.openDome ? 1 : 0;
   save();
-  updateHintByMode();
-  showToast(state.openDome ? 'La cúpula se está abriendo... qué bonito el cielito.' : 'Cúpula cerrada otra vez, amor.');
+  updateUI();
+  toastEl.hidden=true;
 }
 
 function startScopeTransition() {
@@ -994,9 +732,8 @@ function completeConstellation(index) {
   $('celebrationTitle').textContent = `${def.marker} ${def.name}`;
   $('celebrationText').textContent = def.msg;
   $('celebration').hidden = false;
-  mode = 'map';
-  updateUI();
-  showToast(`Descubriste ${def.name}.`);
+  mode='trace';traceState.review=true;updateUI();
+  toastEl.hidden=true;
 }
 
 function tryAdvanceTrace() {
@@ -1006,7 +743,7 @@ function tryAdvanceTrace() {
   if (nextIndex >= points.length) return;
   const pointerPx = [pointerNorm[0] * W, pointerNorm[1] * H];
   const nextPoint = points[nextIndex];
-  const radius = Math.max(22, Math.min(W,H) * 0.028);
+  const radius = Math.max(10*DPR, Math.min(W,H) * 0.023);
   if (dist(pointerPx, nextPoint) <= radius) {
     traceState.progress++;
     if (traceState.progress >= points.length) {
@@ -1029,10 +766,10 @@ function revealLetter() {
   $('universeLetter').hidden = false;
   $('planetCard').hidden = true;
   updateUI();
-  send('read');
 }
 
-function openPlanetInfo(planet) {
+function openPlanetInfo(planet) {if(planetFocus||letterVisible||!$('planetCard').hidden)return;planetFocus=planet;planetPresented=false;planetAt=timeNow();visitedPlanets.add(planet.id);return;
+/*
   if (planet.special) {
     revealLetter();
     showToast('Encontraste el planeta del corazón. ♡');
@@ -1041,7 +778,7 @@ function openPlanetInfo(planet) {
   visitedPlanets.add(planet.id);
   $('planetTitle').textContent = planet.name;
   $('planetText').textContent = planet.text;
-  $('planetCard').hidden = false;
+  $('planetCard').hidden = false;*/
 }
 
 function handlePointerDown() {
@@ -1049,14 +786,15 @@ function handlePointerDown() {
   const py = pointerNorm[1] * H;
 
   if (mode === 'room') {
+    roomDrag={start:pointerNorm.slice(),yaw:roomYawTarget};
     const lever = roomHotspots.lever;
     const telescope = roomHotspots.telescope;
     if (lever && Math.hypot(px - lever.x, py - lever.y) <= lever.r) {
-      toggleDome();
+      roomDrag=null;toggleDome();
       return;
     }
     if (telescope && Math.hypot(px - telescope.x, py - telescope.y) <= telescope.r) {
-      if (state.openDome) startScopeTransition();
+      roomDrag=null;if (state.openDome) startScopeTransition();
       else showToast('Primero abre la cúpula con la palanca.');
     }
     return;
@@ -1078,7 +816,7 @@ function handlePointerDown() {
     for (let i = 0; i < defs.length; i++) {
       const points = constellationPixels(defs[i], 1);
       const center = points.reduce((acc,p)=>[acc[0]+p[0], acc[1]+p[1]],[0,0]).map(v=>v/points.length);
-      const radius = Math.max(42, viewCircle().r * defs[i].scale * 4.2);
+      const radius = Math.max(22*DPR, viewCircle().r * .27);
       if (Math.hypot(px-center[0], py-center[1]) <= radius) {
         if (state.found.includes(i)) reviewConstellation(i);
         else startTrace(i, false);
@@ -1088,17 +826,18 @@ function handlePointerDown() {
     return;
   }
 
-  if (mode === 'trace') {
+  if (mode === 'trace' && !traceState.review) {
     traceState.drawing = true;
     tryAdvanceTrace();
     return;
   }
 
   if (mode === 'galaxy') {
+    galaxyDrag={start:pointerNorm.slice(),pan:galaxyPan.slice()};
     for (const planet of galaxyPlanets) {
       if (!planet._px) continue;
       if (Math.hypot(px - planet._px, py - planet._py) <= planet._pr * 1.08) {
-        openPlanetInfo(planet);
+        galaxyDrag=null;openPlanetInfo(planet);
         return;
       }
     }
@@ -1106,12 +845,12 @@ function handlePointerDown() {
 }
 
 function handlePointerMove() {
+  if(mode==='room'&&pointerDown&&roomDrag)roomYawTarget=clamp(roomDrag.yaw+(pointerNorm[0]-roomDrag.start[0])*1.8,-.32,.32);
+  if(mode==='galaxy'&&pointerDown&&galaxyDrag&&!planetFocus)galaxyPan=[clamp(galaxyDrag.pan[0]+pointerNorm[0]-galaxyDrag.start[0],-.15,.15),clamp(galaxyDrag.pan[1]+pointerNorm[1]-galaxyDrag.start[1],-.10,.10)];
   if (mode === 'trace' && traceState.drawing) tryAdvanceTrace();
 }
 
-function handlePointerUp() {
-  if (mode === 'trace') tryAdvanceTrace();
-}
+function handlePointerUp() {roomDrag=null;galaxyDrag=null;}
 
 function downloadPostal() {
   const out = document.createElement('canvas');
@@ -1149,7 +888,7 @@ function downloadPostal() {
   c.fillStyle = '#ecd7b6';
   const lines = [
     'Hay cielos inmensos, galaxias preciosas y millones de estrellas,',
-    'pero si pudiera elegir un solo universo, siempre querría el que comparte conmigo tu lucecita. ♡'
+    'siempre elegiría el universo que comparto contigo. ♡'
   ];
   lines.forEach((line, i) => c.fillText(line, out.width/2, 1140 + i*38));
   c.font = '24px Georgia';

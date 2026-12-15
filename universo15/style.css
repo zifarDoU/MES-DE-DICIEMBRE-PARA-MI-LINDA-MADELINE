@@ -163,3 +163,5 @@ button.primary:hover{background:linear-gradient(180deg,#ffe0b1,#e5bb78)}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
 }
+/* A single, unobtrusive instruction; canvas receives all direct gestures. */
+.scene-badge,.hint,.toast{pointer-events:none}.hint{top:auto;bottom:12px;max-width:92%;font-size:13px;padding:7px 12px}.scene-badge{font-size:10px;top:10px;left:12px}.toast{bottom:62px}.overlay-card{max-height:78%}#celebration{top:auto;bottom:12%;transform:translateX(-50%);width:min(85%,440px);padding:15px 19px;animation:revealCard .45s both}#celebration h2{font-size:23px}#celebration p{font-size:14px}@keyframes revealCard{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}@media(max-width:640px){#scene{height:440px}.hint{bottom:9px;top:auto;font-size:12px}.scene-badge{font-size:9px}.toast{bottom:65px}#celebration{bottom:12%;width:90%;padding:12px}}
