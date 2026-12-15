@@ -276,22 +276,27 @@ function pointFromEvent(e) {
 }
 
 canvas.addEventListener('pointerdown', e => {
+  if(!e.isPrimary)return;
   pointFromEvent(e);
   pointerDown = true;
   canvas.setPointerCapture?.(e.pointerId);
   handlePointerDown();
 });
 canvas.addEventListener('pointermove', e => {
+  if(!e.isPrimary)return;
   pointFromEvent(e);
   handlePointerMove();
 });
 canvas.addEventListener('pointerup', e => {
+  if(!e.isPrimary)return;
   pointFromEvent(e);
   pointerDown = false;
   traceState.drawing = false;
   handlePointerUp();
 });
-canvas.addEventListener('pointercancel', () => {
+canvas.addEventListener('pointercancel', e => {
+  if(!e.isPrimary)return;
+  galaxyDrag=roomDrag=null;
   pointerDown = false;
   traceState.drawing = false;
 });
@@ -489,7 +494,7 @@ function drawConstellationShape(points, color, progress = points.length, breaks 
   ctx.save();
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  if (progress > 1) {
+  if (progress > 0) {
     ctx.strokeStyle = color;
     ctx.lineWidth = 2.8 * DPR;
     ctx.beginPath();
@@ -587,6 +592,16 @@ function drawTrace(t) {
   drawScopeViewBackground(t);
   const def = defs[traceState.defIndex];
   const points = traceState.points;
+  const target = points[traceState.progress];
+  if(target && !traceState.review){
+    ctx.save();
+    ctx.strokeStyle='#ffda90';
+    ctx.lineWidth=1.65*DPR;
+    ctx.beginPath();
+    ctx.arc(...target,(10+(reducedMotion?0:2*Math.sin(t*.005)))*DPR,0,2*Math.PI);
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.fillStyle = 'rgba(255,245,221,.82)';
   ctx.font = `${18 * DPR}px Georgia`;
   ctx.textAlign = 'center';
@@ -649,6 +664,10 @@ function drawGalaxy(t){
     ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1.1*DPR;ctx.beginPath();ctx.arc(0,0,r*0.98,0,Math.PI*2);ctx.stroke();
     if(pl.ring){ctx.save();ctx.rotate(-.29);for(let j=0;j<5;j++){ctx.strokeStyle=`rgba(238,213,174,${.35+j*.09})`;ctx.lineWidth=2*DPR;ctx.beginPath();ctx.ellipse(0,0,r*(1.42+j*.105),r*(.34+j*.034),0,0,Math.PI);ctx.stroke();}ctx.restore();}
     if(pl.special){ctx.font=`${r*.51}px Georgia`;ctx.textAlign='center';ctx.fillStyle='#fff0cb';ctx.fillText('♡',0,r*.17);for(let j=0;j<9;j++){let a=j*6.283/9+t*.00045;drawStar(Math.cos(a)*r*1.25,Math.sin(a)*r*.95,1.3*DPR,'#ffdf9c',.7);}}
+    if(!planetFocus && visitedPlanets.has(pl.id)){
+      ctx.fillStyle='#ffe3ac';ctx.textAlign='center';ctx.font='bold '+15*DPR+'px system-ui';
+      ctx.fillText('✓',0,-r-7*DPR);
+    }
     ctx.restore();ctx.globalAlpha=1;
   });
   if(planetFocus&&planetExitAt&&focusP<=0){planetFocus=null;planetExitAt=0;planetPresented=false;updateUI();}
@@ -771,7 +790,7 @@ function updateHintByMode() {
   } else if (mode === 'map') {
     setHint(foundAll() ? 'Nuestro cielo ya está completo. Ahora sigue la estrella misteriosa del centro.' : 'Toca un grupo de estrellas para descubrir su constelación.');
   } else if (mode === 'trace') {
-    setHint('Conecta las estrellas con toques o arrastrando, amorcito.');
+    setHint(traceState.review?'Constelación completa ♡':traceState.progress+' / '+traceState.points.length+' · Toca o arrastra hasta el círculo dorado.');
   } else if (mode === 'review') {
     setHint('Esta constelación ya forma parte de nuestro atlas.');
   } else if (mode === 'flight') {
@@ -787,7 +806,7 @@ function updateHintByMode() {
 function updateUI() {if(mode!=='galaxy'&&mode!=='letter'&&mode!=='envelope'){letterVisible=false;$('planetCard').hidden=true;planetFocus=null;planetPresented=false;}
   $('scene').classList.toggle('planet-reading',!$('planetCard').hidden);$('scene').classList.toggle('letter-reading',letterVisible);
   reticleEl.hidden = true;
-  $('sceneBadge').textContent = (mode === 'galaxy' || mode === 'letter' || mode === 'envelope') ? '✦ NUESTRO UNIVERSO SECRETO' : mode === 'trace' || mode === 'review' || mode === 'map' ? '✦ VISIÓN DEL TELESCOPIO' : '✦ NUESTRO OBSERVATORIO';
+  $('sceneBadge').textContent = mode==='galaxy'&&!planetFocus ? '✦ PLANETAS · '+visitedPlanets.size+'/4' : (mode === 'galaxy' || mode === 'letter' || mode === 'envelope') ? '✦ NUESTRO UNIVERSO SECRETO' : mode === 'trace' || mode === 'review' || mode === 'map' ? '✦ VISIÓN DEL TELESCOPIO' : '✦ NUESTRO OBSERVATORIO';
   $('universeLetter').hidden = !letterVisible;
   $('envelopeOpen').hidden=!(mode==='envelope'&&envelopeVisible);if(!envelopeOpening)$('envelopeOpen').classList.remove('opening');
   $('keep').disabled = state.saved;
@@ -855,9 +874,10 @@ function tryAdvanceTrace() {
   if (nextIndex >= points.length) return;
   const pointerPx = [pointerNorm[0] * W, pointerNorm[1] * H];
   const nextPoint = points[nextIndex];
-  const radius = Math.max(10*DPR, Math.min(W,H) * 0.023);
+  const radius = Math.max(16*DPR, Math.min(W,H) * 0.025);
   if (dist(pointerPx, nextPoint) <= radius) {
     traceState.progress++;
+    updateHintByMode();
     if (traceState.progress >= points.length) {
       completeConstellation(traceState.defIndex);
     }
@@ -880,7 +900,8 @@ function revealLetter() {
   envelopeVisible=false;envelopeOpening=false;
   mode='galaxy';
   updateUI();
-  $('universeLetter').scrollTop=0; $('hideLetter').focus({preventScroll:true});$('universeLetter').scrollTop=0;
+  $('letterBody').scrollTop=0;
+  $('letterBody').focus({preventScroll:true});
 }
 
 function openPlanetInfo(planet) {if(planetFocus||letterVisible||!$('planetCard').hidden)return;planetFocus=planet;planetExitAt=0;planetPresented=false;planetAt=timeNow();visitedPlanets.add(planet.id);save();updateUI();return;
@@ -947,25 +968,27 @@ function handlePointerDown() {
     return;
   }
 
-  if (mode === 'galaxy') {
-    galaxyDrag={start:pointerNorm.slice(),pan:galaxyPan.slice()};
-    for (const planet of galaxyPlanets) {
-      if (!planet._px) continue;
-      if (Math.hypot(px - planet._px, py - planet._py) <= planet._pr * 1.08) {
-        galaxyDrag=null;openPlanetInfo(planet);
-        return;
-      }
-    }
+  if(mode==='galaxy'&&!planetFocus){
+    const planet=galaxyPlanets.find(p=>Math.hypot(px-p._px,py-p._py)<=Math.max(22*DPR,p._pr*1.1));
+    galaxyDrag={start:pointerNorm.slice(),pan:galaxyPan.slice(),planet,moved:false};
   }
+}
+
+function movedAcrossSky(d){
+  return Math.hypot((pointerNorm[0]-d.start[0])*W,(pointerNorm[1]-d.start[1])*H)>8*DPR;
 }
 
 function handlePointerMove() {
   if(mode==='room'&&pointerDown&&roomDrag)roomYawTarget=clamp(roomDrag.yaw+(pointerNorm[0]-roomDrag.start[0])*1.8,-.32,.32);
-  if(mode==='galaxy'&&pointerDown&&galaxyDrag&&!planetFocus)galaxyPan=[clamp(galaxyDrag.pan[0]+pointerNorm[0]-galaxyDrag.start[0],-.15,.15),clamp(galaxyDrag.pan[1]+pointerNorm[1]-galaxyDrag.start[1],-.10,.10)];
+  if(mode==='galaxy'&&pointerDown&&galaxyDrag&&!planetFocus && (galaxyDrag.moved ||= movedAcrossSky(galaxyDrag)))galaxyPan=[clamp(galaxyDrag.pan[0]+pointerNorm[0]-galaxyDrag.start[0],-.15,.15),clamp(galaxyDrag.pan[1]+pointerNorm[1]-galaxyDrag.start[1],-.10,.10)];
   if (mode === 'trace' && traceState.drawing) tryAdvanceTrace();
 }
 
-function handlePointerUp() {roomDrag=null;galaxyDrag=null;}
+function handlePointerUp() {
+  const d=galaxyDrag;
+  roomDrag=galaxyDrag=null;
+  if(mode==="galaxy"&&d?.planet&&!d.moved&&!movedAcrossSky(d))openPlanetInfo(d.planet);
+}
 
 function downloadPostal() {
   const out = document.createElement('canvas');
@@ -1024,7 +1047,7 @@ function downloadPostal() {
   a.click();
 }
 
+if (state.secretSeen) mode = 'galaxy';
 save();updateUI();
 if(state.saved)send('read');
-if (state.secretSeen) mode = 'galaxy';
 requestAnimationFrame(render);
