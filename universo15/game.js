@@ -40,8 +40,8 @@ const defs = [
     center: [0.72, 0.33],
     scale: 0.125,
     msg: 'Mi niña dulce, hasta las estrellas me recuerdan a ti.',
-    pts: [[0,-0.98],[-0.18,-0.83],[-0.42,-0.72],[-0.69,-0.32],[-0.74,0.06],[-0.61,0.45],[-0.35,0.82],[0.02,1],[0.39,0.81],[0.64,0.43],[0.76,0.03],[0.69,-0.32],[0.42,-0.73],[0.18,-0.83],[0,-0.98]],
-    decoration: [[-0.42,-1.08],[-0.18,-1.2],[-0.02,-1.02],[0.18,-1.21],[0.42,-1.06],[0,-1.3]]
+    pts: [[0,-.68],[-.40,-.86],[-.83,-.72],[-1,-.35],[-.87,.12],[-.60,.52],[-.30,.83],[0,1.10],[.30,.83],[.60,.52],[.87,.12],[1,-.35],[.83,-.72],[.40,-.86],[0,-.68]],
+    decoration: [[-.58,-.89],[-.70,-1.10],[-.28,-1.04],[0,-.74],[.28,-1.04],[.70,-1.10],[.58,-.89],[0,-.74]],
   },
   {
     id: 'moon',
@@ -142,6 +142,7 @@ let currentReview = -1;
 let visitedPlanets = new Set(state.visited || []);
 let letterRevealAt = 0;
 let letterRevealDone = false;
+let envelopeVisible=false, envelopeOpening=false, planetExitAt=0;
 let musicOn = false;
 let celebrationBurstAt = 0;
 let letterVisible = false;
@@ -213,11 +214,11 @@ $('celebrationBack').onclick = () => {
   mode = 'map';
   updateUI();
 };
-$('planetClose').onclick = () => { $('planetCard').hidden = true;planetFocus=null;planetPresented=false; };
+$('planetClose').onclick = () => { $('planetCard').hidden = true; exitPlanet(); };
 $('keep').onclick = () => {
   state.letterOpened = true;
   state.saved = true;
-  save();
+  if(!save()){state.saved=false;updateUI();showToast('No se pudo guardar. Inténtalo otra vez o descarga la postal.');return;}
   send('read');
   $('saveNote').textContent = storageOK?'Guardadito. Cuando regreses, tu universo seguirá esperándote aquí. ♡':'No se pudo guardar en este navegador. Conserva tu postal.';
   $('keep').disabled = true;
@@ -225,11 +226,12 @@ $('keep').onclick = () => {
   showToast('Tu universo quedó guardadito, amor.');
 };
 $('download').onclick = downloadPostal;
-$('hideLetter').onclick = () => { letterVisible = false;planetFocus=null;planetPresented=false;updateUI(); };
+$('hideLetter').onclick = () => { letterVisible=false; exitPlanet(); updateUI(); };
+$('envelopeOpen').onclick=()=>{if(!envelopeVisible||envelopeOpening||!state.secretSeen||!foundAll())return;envelopeOpening=true;$('envelopeOpen').classList.add('opening');magicSound('letter');setTimeout(()=>{if(mode==='envelope'&&envelopeOpening)revealLetter();},reducedMotion?20:850);};
 
 function resize() {
   const rect = canvas.getBoundingClientRect();
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  DPR = Math.min(window.devicePixelRatio || 1, 1.5);
   W = Math.max(1, Math.round(rect.width * DPR));
   H = Math.max(1, Math.round(rect.height * DPR));
   canvas.width = W;
@@ -418,14 +420,20 @@ function drawRoom(t,approach=0){
   floorShadow(-.25,-.65,.9,.42);
   for(let i=0;i<2;i++)meshFace(Array.from({length:36},(_,j)=>[Math.cos(j*Math.PI/18)*(1.15-i*.16),.018+i*.002,-.68+Math.sin(j*Math.PI/18)*(.62-i*.1)]),i?'#4e3342':'#76506a',.15);
   box3(-2.75,0,-.7,1.05,1.14,.65,'#815737');box3(-2.75,1.14,-.7,1.17,.09,.75,'#b68b5c');for(let i=0;i<6;i++)box3(-3.10+i*.13,1.23,-.72,.10,.35+(i%3)*.06,.31,['#9f6268','#788a84','#ad8758'][i%3]);box3(-2.35,1.22,-.65,.30,.05,.42,'#ead4ab');
+  // Gold-inlaid rug, chart, and warm lamps; details attached to their surfaces.
+  for(let k=0;k<22;k++){let a=k*Math.PI*2/22;let x=Math.cos(a)*.91,z=-.68+Math.sin(a)*.46;meshFace([[x-.035,.025,z],[x,.025,z-.035],[x+.035,.025,z],[x,.025,z+.035]],'#bd9a75',.3);}
+  for(let j=0;j<8;j++){let x=2.08+j*.055,z=-.56+(j%3)*.13;box3(x,1.067,z,.015,.004,.015,'#7b6a64');if(j<7)meshQuad([x,1.069,z],[x+.004,1.069,z],[x+.059,1.069,-.56+((j+1)%3)*.13],[x+.055,1.069,-.56+((j+1)%3)*.13],'#9b8570');}
+  for(let k=0;k<10;k++){let aa=lerp(arcStart+.06,arcEnd-.06,k/9),a1=floor(R-.10,aa,1.72),a2=floor(R-.10,aa,1.82);cylinder3(a1,a2,.065,.055,'#e8c48b',8,true,.8);}
   // Camera at human height, with a small orbit and a genuine perspective projection.
-  roomYaw=lerp(roomYaw,roomYawTarget,reducedMotion?1:.09);const intro=reducedMotion?1:ease((t-roomEntered)/1500);let a=roomYaw-.13*(1-intro);let eye=[Math.sin(a)*9.2,3.18+.25*(1-intro),Math.cos(a)*9.2],target=[0,2.00,-.4];let ocular=along(rear,-.44);let f=V.unit(V.sub(target,eye)),right=V.unit(V.cross(f,[0,1,0])),up=V.cross(right,f),focal=Math.min(W/9.3,H/6.2)*9.1;let proj=p=>{let q=V.sub(p,eye),z=V.dot(q,f);return [W*.5+V.dot(q,right)*focal/z,H*.53-V.dot(q,up)*focal/z,z]};
-  let pp=roomMesh.map(o=>{let p=o.p.map(proj),n=V.unit(V.cross(V.sub(o.p[1],o.p[0]),V.sub(o.p[2],o.p[0]))),lit=.63+.31*Math.abs(V.dot(n,V.unit([-.7,.9,.55])))+o.em*.2;let c=parseInt(o.c.slice(1),16);let col=`rgb(${Math.min(255,Math.round((c>>16)*lit+12))},${Math.min(255,Math.round(((c>>8)&255)*lit+6))},${Math.min(255,Math.round((c&255)*lit+3))})`;return {p,z:p.reduce((s,v)=>s+v[2],0)/p.length,col};}).filter(o=>o.p.every(p=>p[2]>.1)).sort((a,b)=>b.z-a.z);
+  roomYaw=lerp(roomYaw,roomYawTarget,reducedMotion?1:.09);const intro=reducedMotion?1:ease((t-roomEntered)/1500);let a=roomYaw-.13*(1-intro);let eye=[Math.sin(a)*9.2,3.18+.25*(1-intro),Math.cos(a)*9.2],target=[0,2.00,-.4];let ocular=along(rear,-.44);if(approach>0){const goal=along(ocular,-.37);eye=eye.map((v,i)=>lerp(v,goal[i],approach));target=target.map((v,i)=>lerp(v,ocular[i],Math.min(1,approach*1.5)));}let f=V.unit(V.sub(target,eye)),right=V.unit(V.cross(f,[0,1,0])),up=V.cross(right,f),focal=Math.min(W/9.3,H/6.2)*9.1;let proj=p=>{let q=V.sub(p,eye),z=V.dot(q,f);return [W*.5+V.dot(q,right)*focal/z,H*.53-V.dot(q,up)*focal/z,z]};
+  let pp=roomMesh.map(o=>{let p=o.p.map(proj),n=V.unit(V.cross(V.sub(o.p[1],o.p[0]),V.sub(o.p[2],o.p[0]))),mid=o.p.reduce((a,p)=>V.add(a,p),[0,0,0]).map(v=>v/o.p.length),warm=.26/(1+Math.pow(Math.hypot(...V.sub(mid,[2.98,1.54,-.12]))*.62,2)),lit=.58+.30*Math.abs(V.dot(n,V.unit([-.7,.9,.55])))+o.em*.2+warm;let c=parseInt(o.c.slice(1),16);let col=`rgb(${Math.min(255,Math.round((c>>16)*lit+12+warm*45))},${Math.min(255,Math.round(((c>>8)&255)*lit+6+warm*18))},${Math.min(255,Math.round((c&255)*lit+3))})`;return {p,z:p.reduce((s,v)=>s+v[2],0)/p.length,col};}).filter(o=>o.p.every(p=>p[2]>.1)).sort((a,b)=>b.z-a.z);
   for(let o of pp){ctx.fillStyle=o.col;ctx.beginPath();o.p.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill();ctx.strokeStyle=o.col;ctx.lineWidth=.7;ctx.stroke();}
+  if(approach>.65)return;
   let lp=proj([2.98,1.54,-.12]);drawRadial(lp[0],lp[1],Math.max(28,focal/lp[2]*.8),'rgba(255,193,109,.25)','transparent');let le=proj(leverTip),te=proj(pivot),oc=proj(ocular),lensFront=proj(along(front,.194));ocularScreen=oc;
   setHotspot('lever',le[0],le[1],Math.max(22*DPR,focal/le[2]*.28));setHotspot('telescope',te[0],te[1],Math.max(55*DPR,focal/te[2]*.9));
   drawRadial(lensFront[0]-6*DPR,lensFront[1]-6*DPR,Math.max(16*DPR,focal/lensFront[2]*.6),'rgba(212,244,255,.32)','transparent');
   drawStar(lensFront[0]+2*DPR,lensFront[1]-2*DPR,1.6*DPR,'#f6ffff',.9);
+  for(let k=0;k<10;k++){let p=proj(floor(R-.10,lerp(arcStart+.06,arcEnd-.06,k/9),1.78));if(p[2]>0)drawRadial(p[0],p[1],14*DPR,'rgba(255,192,112,.20)','transparent');}
   let hs=state.openDome?roomHotspots.telescope:roomHotspots.lever;drawRadial(hs.x,hs.y,hs.r*.9,'rgba(255,225,165,.12)','transparent',.7+.3*Math.sin(t*.004));
 }
 
@@ -497,6 +505,12 @@ function drawConstellationShape(points, color, progress = points.length, breaks 
   ctx.restore();
 }
 
+function drawBerryDetails(points,def){
+ const scale=(points[7][1]-points[0][1])/(def.pts[7][1]-def.pts[0][1]),cx=points[0][0],cy=points[0][1]-def.pts[0][1]*scale;
+ ctx.save();ctx.strokeStyle='#a5ebaa';ctx.fillStyle='rgba(115,205,135,.19)';ctx.lineWidth=Math.max(.8,scale*.026);ctx.beginPath();def.decoration.forEach(([x,y],i)=>i?ctx.lineTo(cx+x*scale,cy+y*scale):ctx.moveTo(cx+x*scale,cy+y*scale));ctx.closePath();ctx.fill();ctx.stroke();for(const [x,y] of def.decoration)drawStar(cx+x*scale,cy+y*scale,Math.max(.9,scale*.025),'#c6ffb9',.9);
+ ctx.beginPath();ctx.moveTo(cx,cy-.74*scale);ctx.quadraticCurveTo(cx-.12*scale,cy-1.22*scale,cx+.12*scale,cy-1.30*scale);ctx.stroke();
+ for(const [x,y] of [[-.52,-.30],[.02,-.40],[.52,-.30],[-.35,.15],[.35,.15],[0,.52]]){ctx.fillStyle='#ffe2a7';ctx.beginPath();ctx.ellipse(cx+x*scale,cy+y*scale,Math.max(.65,scale*.021),Math.max(.9,scale*.032),.28,0,Math.PI*2);ctx.fill();}ctx.restore();
+}
 function drawMap(t) {
   drawScopeViewBackground(t);
 
@@ -505,6 +519,7 @@ function drawMap(t) {
     const found = state.found.includes(index);
     if (found) {
       drawConstellationShape(points, def.color, points.length, def.breaks || []);
+      if(def.id==='berry')drawBerryDetails(points,def);
       const last = points[Math.floor(points.length / 2)];
       ctx.fillStyle = def.color;
       ctx.font = `${12 * DPR}px system-ui`;
@@ -576,71 +591,18 @@ function drawTrace(t) {
   drawConstellationShape(points, def.color, traceState.review ? points.length : traceState.progress, def.breaks || [], !traceState.review && traceState.drawing, pointerPx);
   if(celebrationBurstAt&&traceState.review){let u=clamp((t-celebrationBurstAt)/1400);if(u<1){let {cx,cy,r}=viewCircle();for(let i=0;i<25;i++){let a=i*2.399;drawStar(cx+Math.cos(a)*r*u*.85,cy+Math.sin(a)*r*u*.85,2.4*DPR,def.color,1-u);}}}
 
-  if (def.id === 'berry' && def.decoration) {
-    const { cx, cy, r } = viewCircle();
-    const scale = r * 0.60;
-    ctx.save();
-    ctx.strokeStyle = '#9dd59f';
-    ctx.lineWidth = 2 * DPR;
-    ctx.lineCap = 'round';
-    const leaves = [
-      [[-0.34,-1.05],[-0.18,-1.24],[0,-1.04]],
-      [[0,-1.02],[0.18,-1.25],[0.35,-1.04]],
-      [[-0.08,-1.07],[0,-1.34],[0.1,-1.07]]
-    ];
-    leaves.forEach(seg => {
-      ctx.beginPath();
-      seg.forEach((p, i) => i ? ctx.lineTo(cx + p[0] * scale, cy + p[1] * scale) : ctx.moveTo(cx + p[0] * scale, cy + p[1] * scale));
-      ctx.stroke();
-    });
-    def.decoration.forEach((pt, idx) => {
-      const x = cx + pt[0] * scale;
-      const y = cy + pt[1] * scale;
-      drawStar(x, y, (idx % 2 ? 1.7 : 2.05) * DPR, '#97dd8e', 0.92);
-    });
-    ctx.restore();
-  }
+  if(def.id==='berry'&&traceState.review)drawBerryDetails(points,def);
 }
 
-function drawFlight(t) {
-  drawSceneFrame();
-  const p = clamp((t - flightAt) / (reducedMotion?100:4200));
-  const centerX = W * 0.5;
-  const centerY = H * 0.52;
-  const warp = ease(p);
-  drawRadial(centerX, centerY, Math.min(W,H)*(0.25 + 0.54*warp), 'rgba(141,105,221,.38)', 'rgba(255,255,255,0)', 1);
-  drawRadial(centerX, centerY, Math.min(W,H)*(0.18 + 0.36*warp), 'rgba(255,211,152,.28)', 'rgba(255,255,255,0)', 1);
-  for (let i = 0; i < galaxyStars.length; i++) {
-    const s = galaxyStars[i];
-    const depth = (((s.tw * 997) % 1) + p * (1.8 + s.a * 2.4)) % 1;
-    const ang = s.x * Math.PI * 2;
-    const dist = (1 - depth);
-    const radius = Math.pow(dist, 2.2) * Math.min(W, H) * 0.62;
-    const x = centerX + Math.cos(ang) * radius;
-    const y = centerY + Math.sin(ang) * radius * 0.62;
-    const len = (10 + (1 - dist) * 120 * warp) * DPR;
-    ctx.strokeStyle = `rgba(${220 + Math.round(20*s.a)},${225 + Math.round(20*s.a)},255,${0.18 + 0.72 * (1 - dist)})`;
-    ctx.lineWidth = (0.5 + (1 - dist) * 2.4) * DPR;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(centerX + (x - centerX) * (1 + len / Math.max(8, radius)), centerY + (y - centerY) * (1 + len / Math.max(8, radius)));
-    ctx.stroke();
-  }
-  ctx.fillStyle = `rgba(255,245,225,${0.1 + p * 0.7})`;
-  ctx.beginPath();
-  ctx.arc(centerX, centerY, 8 + p * 10, 0, Math.PI*2);
-  ctx.fill();
-  ctx.font = `${(18 + p*8) * DPR}px Georgia`;
-  ctx.textAlign = 'center';
-  ctx.fillStyle = `rgba(255,233,193,${0.2 + p * 0.75})`;
-  ctx.fillText('viajando entre galaxias...', centerX, H * 0.16);
-  if (p >= 1) {
-    state.secretSeen = true;
-    save();
-    magicSound('secret');
-    mode = 'galaxy';
-    updateUI();
-  }
+const flightField=createStars(700,4432).map((s,i)=>({x:(s.x-.5)*25,y:(s.y-.5)*17,z:1+s.tw/6.28*46,b:s.a,r:s.r,color:i%4===0?'#c3b4ff':i%5===0?'#ffdfa9':'#e8f2ff'}));
+const clouds=createStars(32,1902);
+function drawFlight(t){
+ drawSceneFrame();const p=clamp((t-flightAt)/(reducedMotion?100:5500)),travel=32*ease(p),cx=W*.5,cy=H*.50,f=Math.min(W,H)*.85;
+ for(let i=0;i<clouds.length;i++){const s=clouds[i],z=5+((s.tw*7+46-travel)%46),x=(s.x-.5)*20,y=(s.y-.5)*13,r=f*(3+s.r*1.8)/z;drawRadial(cx+x*f/z,cy+y*f/z,r,i%3===0?'rgba(127,78,188,.24)':i%3===1?'rgba(79,125,211,.20)':'rgba(211,111,162,.16)','transparent',Math.min(1,z/4));}
+ for(const s of flightField){let z=1+((s.z-1+46-travel)%46),x=cx+s.x*f/z,y=cy+s.y*f/z;if(x<-80||x>W+80||y<-80||y>H+80)continue;let old=z+.7+1.1*Math.sin(p*Math.PI),xx=cx+s.x*f/old,yy=cy+s.y*f/old,sz=clamp(s.r*4/z,.45,3.8)*DPR;ctx.globalAlpha=clamp((46-z)/6,0,1)*(.25+s.b*.7);ctx.strokeStyle=s.color;ctx.lineWidth=sz;ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(x,y);ctx.stroke();ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(x,y,sz*.7,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
+ drawRadial(cx,cy,Math.min(W,H)*(.13+.4*ease((p-.75)/.25)),'rgba(255,220,175,.28)','transparent');
+ if(p>.86){ctx.fillStyle=`rgba(252,230,211,${ease((p-.86)/.14)*.75})`;ctx.fillRect(0,0,W,H);}
+ if(p>=1){state.secretSeen=true;save();mode='galaxy';updateUI();magicSound('secret');}
 }
 
 let galaxyPan=[0,0],galaxyDrag=null,planetFocus=null,planetAt=0,planetPresented=false;
@@ -661,7 +623,7 @@ function drawGalaxy(t){
     ctx.beginPath();ctx.arc(Math.cos(ang)*r,Math.sin(ang)*r*.45,(.35+s.r*.46)*DPR,0,Math.PI*2);ctx.fill();
   }
   ctx.restore();ctx.globalAlpha=1;drawRadial(cx,cy,R*.28,'rgba(255,220,172,.5)','transparent');
-  const focusP=planetFocus?ease((t-planetAt)/(reducedMotion?50:1700)):0;
+  const focusP=planetFocus?(planetExitAt?1-ease((t-planetExitAt)/(reducedMotion?50:850)):ease((t-planetAt)/(reducedMotion?50:1700))):0;
   galaxyPlanets.forEach((pl,i)=>{
     let x=(pl.x+galaxyPan[0]+Math.sin(t*.00028+i)*.012)*W,y=(pl.y+galaxyPan[1]+Math.cos(t*.00034+i)*.015)*H,r=pl.r*Math.min(W,H)*1.12;
     if(planetFocus){if(pl!==planetFocus){ctx.globalAlpha=1-focusP;}else{x=lerp(x,W*.5,focusP);y=lerp(y,H*.51,focusP);r=lerp(r,Math.min(W,H)*.34,focusP);}}
@@ -676,60 +638,28 @@ function drawGalaxy(t){
     if(pl.special){ctx.font=`${r*.51}px Georgia`;ctx.textAlign='center';ctx.fillStyle='#fff0cb';ctx.fillText('♡',0,r*.17);for(let j=0;j<9;j++){let a=j*6.283/9+t*.00045;drawStar(Math.cos(a)*r*1.25,Math.sin(a)*r*.95,1.3*DPR,'#ffdf9c',.7);}}
     ctx.restore();ctx.globalAlpha=1;
   });
-  if(planetFocus&&focusP>=1&&!planetPresented){let p=planetFocus;planetPresented=true;mode='galaxy';if(p.special){letterRevealAt=timeNow();letterRevealDone=false;magicSound('letter');mode='letter';$('planetCard').hidden=true;}else{$('planetTitle').textContent=p.name;$('planetText').textContent=p.text;$('planetCard').hidden=false;}updateUI();}
+  if(planetFocus&&planetExitAt&&focusP<=0){planetFocus=null;planetExitAt=0;planetPresented=false;}
+  if(planetFocus&&!planetExitAt&&focusP>=1&&!planetPresented){let p=planetFocus;planetPresented=true;mode='galaxy';if(p.special){letterRevealAt=timeNow();letterRevealDone=false;magicSound('letter');mode='letter';$('planetCard').hidden=true;}else{$('planetTitle').textContent=p.name;$('planetText').textContent=p.text;$('planetCard').hidden=false;}updateUI();}
 }
 function drawLetterReveal(t){
-  drawGalaxy(t);
-  if(!planetFocus) return;
-  const p = clamp((t - letterRevealAt) / (reducedMotion ? 120 : 2200));
-  const q = ease(p);
-  const cx = W * 0.5, cy = H * 0.51, baseR = Math.min(W,H) * 0.34;
-  drawRadial(cx, cy, baseR * (1.2 + q * 1.2), 'rgba(255,219,144,.22)', 'rgba(255,255,255,0)', .9);
-  for(let i=0;i<22;i++){
-    const ang = i * Math.PI * 2 / 22 + t * .0008;
-    const rr = baseR * (.58 + .28 * Math.sin(i + t * .002));
-    drawStar(cx + Math.cos(ang) * rr, cy + Math.sin(ang) * rr * .72, (1.2 + q * 1.8) * DPR, '#ffe5a8', .35 + .55 * q);
-  }
-  if (p > .18) {
-    const cardY = lerp(cy + baseR * .92, cy + baseR * .08, ease((p - .18) / .82));
-    const cardW = Math.min(W * .4, 280 * DPR), cardH = cardW * 1.16;
-    ctx.save();
-    ctx.translate(cx, cardY);ctx.rotate((1-q) * 0.08);
-    ctx.shadowColor = 'rgba(0,0,0,.35)';ctx.shadowBlur = 25 * DPR;
-    const rr = 22 * DPR;
-    roundedRectPath(-cardW/2, -cardH/2, cardW, cardH, rr);
-    const grad = ctx.createLinearGradient(0, -cardH/2, 0, cardH/2);
-    grad.addColorStop(0, '#f7e6cd'); grad.addColorStop(1, '#ead4b8');
-    ctx.fillStyle = grad; ctx.fill();
-    ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(148,96,66,.35)'; ctx.lineWidth = 2 * DPR; ctx.stroke();
-    ctx.fillStyle = '#9a4f63'; ctx.textAlign = 'center';
-    ctx.font = `${22 * DPR}px Georgia`; ctx.fillText('Tu cartita secreta ♡', 0, -cardH * .23);
-    ctx.font = `${13 * DPR}px Georgia`; ctx.fillStyle = '#57463e';
-    ctx.fillText('tocada por un planetita especial', 0, -cardH * .08);
-    ctx.fillStyle = '#a36c57'; ctx.font = `${28 * DPR}px Georgia`; ctx.fillText('✦', 0, cardH * .18);
-    ctx.restore();
-  }
-  if (p >= 1 && !letterRevealDone) { letterRevealDone = true; revealLetter(); }
+ drawGalaxy(t);if(!planetFocus)return;const p=clamp((t-letterRevealAt)/(reducedMotion?80:1850)),q=ease(p),cx=W*.5,cy=H*.51,r=Math.min(W,H)*.34;
+ drawRadial(cx,cy,r*(1+q),'rgba(255,214,137,.26)','transparent');
+ for(let i=0;i<38;i++){const a=i*Math.PI*2/38,xx=16*Math.pow(Math.sin(a),3)/18,yy=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/18;drawStar(cx+xx*r*(.25+q*1.12),cy+yy*r*(.25+q*1.12),1.6*DPR,'#ffe5a8',q*.9);}
+ if(p>.22){const a=ease((p-.22)/.78),w=Math.min(W*.50,240*DPR)*a,h=w*.64;ctx.save();ctx.translate(cx,cy);ctx.globalAlpha=a;roundedRectPath(-w/2,-h/2,w,h,8*DPR);ctx.fillStyle='#e8c28a';ctx.fill();ctx.strokeStyle='#b38450';ctx.lineWidth=2*DPR;ctx.beginPath();ctx.moveTo(-w/2,-h/2);ctx.lineTo(0,h*.12);ctx.lineTo(w/2,-h/2);ctx.stroke();ctx.restore();}
+ if(p>=1&&!letterRevealDone){letterRevealDone=true;envelopeVisible=true;envelopeOpening=false;mode='envelope';updateUI();$('envelopeOpen').focus({preventScroll:true});}
 }
+function exitPlanet(){envelopeVisible=false;envelopeOpening=false;letterVisible=false;planetExitAt=planetFocus?timeNow():0;mode='galaxy';updateUI();}
 function drawOcularTransition(t){
-  const p=clamp((t-ocularTransitionAt)/(reducedMotion?100:1900));
-  drawRoom(t);
-  const spot=ocularScreen||[W*.48,H*.56];
-  const q=ease(p);
-  const circleX=lerp(spot[0],W*.5,q), circleY=lerp(spot[1],H*.54,q), circleR=lerp(Math.max(16*DPR,Math.min(W,H)*.03),Math.min(W,H)*.48,q);
-  drawRadial(spot[0],spot[1],circleR*.9,'rgba(214,244,255,.15)','transparent',.55);
-  ctx.save();
-  ctx.beginPath();ctx.arc(circleX,circleY,circleR,0,Math.PI*2);ctx.clip();
-  ctx.globalAlpha=.15+.85*q;
-  drawScopeViewBackground(t);
-  ctx.restore();
-  ctx.lineWidth=Math.max(4*DPR,circleR*.05);ctx.strokeStyle=`rgba(255,240,205,${.18+.6*(1-q)})`;ctx.beginPath();ctx.arc(circleX,circleY,circleR,0,Math.PI*2);ctx.stroke();
-  if(p>=1){mode='map';updateUI();}
+ const p=clamp((t-ocularTransitionAt)/(reducedMotion?100:2300));
+ if(p<.84){drawRoom(t,ease(p/.84));if(p>.58){ctx.fillStyle=`rgba(3,6,15,${ease((p-.58)/.26)})`;ctx.fillRect(0,0,W,H);}}
+ else{drawScopeViewBackground(t);ctx.fillStyle=`rgba(3,6,15,${1-ease((p-.84)/.16)})`;ctx.fillRect(0,0,W,H);}
+ if(p>=1){mode='map';updateUI();}
 }
 
 function drawReview(t) {drawTrace(t);}
 
 function render(now) {
+  if(document.hidden){requestAnimationFrame(render);return;}
   lastTime = now;
   domeOpen = lerp(domeOpen, domeTarget, reducedMotion ? 1 : 0.08);
   if (Math.abs(domeOpen - domeTarget) < 0.001) domeOpen = domeTarget;
@@ -743,6 +673,7 @@ function render(now) {
     case 'flight': drawFlight(now); break;
     case 'galaxy': drawGalaxy(now); break;
     case 'letter': drawLetterReveal(now); break;
+    case 'envelope': drawGalaxy(now); break;
     default: drawRoom(now);
   }
   requestAnimationFrame(render);
@@ -770,7 +701,7 @@ function updateJournal() {
   if (!foundAll()) journalNoteEl.textContent = 'Descubre las cuatro constelaciones y aparecerá una estrella misteriosa.';
   else if (!state.secretSeen) journalNoteEl.textContent = 'La estrella misteriosa ya está brillando en el centro del telescopio... ✦';
   else if (!state.letterOpened) journalNoteEl.textContent = 'Ya llegaste al universo secreto. Explora los planetas hasta encontrar la cartita final.';
-  else journalNoteEl.textContent = 'Tu universo ya está completito y guardadito para cuando quieras volver, amor.';
+  else journalNoteEl.textContent = state.saved?'Tu universo ya está guardadito para cuando quieras volver, amor.':'Abre la cartita y guárdala para completar el regalito.';
 }
 
 function controlButton(text, fn, cls = '') {
@@ -826,15 +757,17 @@ function updateHintByMode() {
     setHint('Déjate llevar...');
   } else if (mode === 'galaxy') {
     setHint('Arrastra el universo y toca un planeta para descubrirlo.');
+  } else if(mode==='envelope'){setHint('Toca el sobre doradito para abrir tu cartita.');
   } else if (mode === 'letter') {
     setHint('La cartita está apareciendo desde el planeta especial...');
   }
 }
 
-function updateUI() {if(mode!=='galaxy'&&mode!=='letter'){letterVisible=false;$('planetCard').hidden=true;planetFocus=null;planetPresented=false;}
+function updateUI() {if(mode!=='galaxy'&&mode!=='letter'&&mode!=='envelope'){letterVisible=false;$('planetCard').hidden=true;planetFocus=null;planetPresented=false;}
   reticleEl.hidden = true;
-  $('sceneBadge').textContent = (mode === 'galaxy' || mode === 'letter') ? '✦ NUESTRO UNIVERSO SECRETO' : mode === 'trace' || mode === 'review' || mode === 'map' ? '✦ VISIÓN DEL TELESCOPIO' : '✦ NUESTRO OBSERVATORIO';
+  $('sceneBadge').textContent = (mode === 'galaxy' || mode === 'letter' || mode === 'envelope') ? '✦ NUESTRO UNIVERSO SECRETO' : mode === 'trace' || mode === 'review' || mode === 'map' ? '✦ VISIÓN DEL TELESCOPIO' : '✦ NUESTRO OBSERVATORIO';
   $('universeLetter').hidden = !letterVisible;
+  $('envelopeOpen').hidden=!(mode==='envelope'&&envelopeVisible);if(!envelopeOpening)$('envelopeOpen').classList.remove('opening');
   $('keep').disabled = state.saved;
   $('keep').textContent = state.saved ? 'Ya guardadito ♡' : 'Guardar en mi cielito ♡';
   $('saveNote').textContent = state.saved ? (storageOK?'Guardadito. Cuando regreses, tu universo seguirá esperándote aquí. ♡':'No se pudo guardar en este navegador. Conserva tu postal.') : 'Tu progreso se guardará para que puedas regresar a este universo cuando quieras.';
@@ -922,13 +855,13 @@ function revealLetter() {
   save();
   $('universeLetter').hidden = false;
   $('planetCard').hidden = true;
-  planetFocus = null;
-  planetPresented = false;
+  envelopeVisible=false;envelopeOpening=false;
   mode='galaxy';
   updateUI();
+  $('universeLetter').scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:'nearest'});
 }
 
-function openPlanetInfo(planet) {if(planetFocus||letterVisible||!$('planetCard').hidden)return;planetFocus=planet;planetPresented=false;planetAt=timeNow();visitedPlanets.add(planet.id);save();return;
+function openPlanetInfo(planet) {if(planetFocus||letterVisible||!$('planetCard').hidden)return;planetFocus=planet;planetExitAt=0;planetPresented=false;planetAt=timeNow();visitedPlanets.add(planet.id);save();return;
 /*
   if (planet.special) {
     revealLetter();
@@ -1054,7 +987,7 @@ function downloadPostal() {
   c.font = '24px Georgia';
   c.fillStyle = '#f3dfc4';
   c.fillText(`Constelaciones descubiertas: ${state.found.length} / ${defs.length}`, out.width/2, 1270);
-  c.fillText(state.saved ? 'Guardado permanentemente ♡' : 'Aún puedes guardarlo cuando abras la cartita final.', out.width/2, 1310);
+  c.fillText(state.saved ? 'Guardado en este navegador ♡' : 'Aún puedes guardarlo cuando abras la cartita final.', out.width/2, 1310);
 
   c.fillStyle = '#ffe3b1';
   c.font = '28px Georgia';
@@ -1069,6 +1002,7 @@ function downloadPostal() {
   a.click();
 }
 
-updateUI();
+save();updateUI();
+if(state.saved)send('read');
 if (state.secretSeen) mode = 'galaxy';
 requestAnimationFrame(render);
