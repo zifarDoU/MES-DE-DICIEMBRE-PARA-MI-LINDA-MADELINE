@@ -19,7 +19,7 @@ const OBRAS={
 17:['¡Mi niño!','Me encanta lo colorida y tierna que es esta carta. Cada parte tiene su encanto.'],
 18:['Hasta la eternidad','Tantas fotos, dibujitos y recuerdos nuestros reunidos en una sola pieza.'],
 19:['Una escena bajo las luces','Un cuadrito que merece su propio rinconcito, con esos colores y esa luz tan bonita.'],
-20:['Hamstercito','Una cosita chiquita que también se merece su lugar de honor en el museo.'],
+20:['Focita','Una cosita chiquita que también se merece su lugar de honor en el museo.'],
 21:['Nuestras huellitas navideñas','Dos manitas, dos arbolitos y una Navidad llena de recuerdos. ♡'],
 22:['El corazón que inició todo','Este corazoncito tiene un lugar especial: fue el inicio de todo. Gracias por haberme regalado algo que significa tanto para mí. ♡']
 };
