@@ -158,3 +158,12 @@ main,header{max-width:1440px}#stage{height:clamp(410px,53vw,710px);--wall-a:#f0d
 .mobile-safe .canvas-edge,.mobile-safe #tiltL,.mobile-safe #tiltR,.mobile-safe #tiltReset,.mobile-safe .art-hint{display:none!important;}.mobile-safe .detail-copy h2{font-size:clamp(24px,6vw,32px);}.mobile-safe .detail-copy p,.mobile-safe #finalText{font-size:16px!important;line-height:1.6!important;}
 .mobile-safe #finalBody:not(.physical-letter){width:100%!important;max-width:100%!important;padding:49px 15px 35px!important;}.mobile-safe #detail:has(#finalBody:not([hidden])){padding:8px!important;}.mobile-safe #detail .close{position:sticky;top:0;}
 .mobile-safe .navrooms{flex-wrap:wrap;justify-content:center;}.mobile-safe .navrooms #roomTabs{order:-1;flex-basis:100%;justify-content:center;}.mobile-safe .navrooms #roomTabs button{height:42px;width:42px;}.mobile-safe .navrooms>button{padding:10px 12px;}.mobile-safe #endCard{margin-top:10px;}
+/* 4.4.49: single-canvas mobile museum. No layered 3D, filters or idle animation. */
+.mobile-safe #safeGallery:has(.lite-museum){padding:35px 0 10px;}
+.mobile-safe .lite-museum{position:relative;min-width:0;padding:0 7px;}
+.mobile-safe .lite-scene{display:block;width:100%;height:clamp(310px,105vw,490px);background:#c5a18d;border:1px solid #a47a5c;border-radius:10px;touch-action:pan-y;user-select:none;}
+.mobile-safe .lite-tools{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:9px 0 4px;}
+.mobile-safe .lite-tools button{padding:7px 11px;font-size:13px;min-height:36px;background:#fff1dd;border:1px solid #b89475;color:#603c43;}
+.mobile-safe .lite-hint{text-align:center;font-size:12px;color:#fff6e6;text-shadow:0 1px 2px #543d3c;margin:5px 0 8px;}
+.mobile-safe .lite-backup{padding:8px 5px 4px;}.mobile-safe .lite-backup[hidden]{display:none!important;}
+.mobile-safe .lite-letter{font-weight:bold;}.mobile-safe .lite-museum .safe-finale{margin:4px 0;}
