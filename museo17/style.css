@@ -82,3 +82,51 @@ main,header{max-width:1440px}#stage{height:clamp(410px,53vw,710px);--wall-a:#f0d
 /* The letter itself is the final surface, without a second cream card behind it. */
 #detail:has(#finalBody:not([hidden])){background:transparent;border-color:transparent;box-shadow:none;padding:12px;max-width:95vw;width:auto}#detail:has(#finalBody:not([hidden])) .close{background:#fff5e8;margin-bottom:4px}#detail.letter-flight{overflow:visible}
 .garland-segments{display:flex;filter:none!important}.garland-segments>div{width:25%;height:100%;overflow:visible}.garland-segments svg{display:block;width:100%;height:100%;overflow:visible}.door-arch{perspective:800px;transform-style:preserve-3d;background:radial-gradient(ellipse,#f8d59c,#7d4251 72%)}.door-arch i{transition:transform .65s cubic-bezier(.3,.7,.2,1);backface-visibility:hidden}.door-arch i:first-child{transform-origin:left center}.door-arch i:nth-child(2){transform-origin:right center}.door-unlocked .door-arch i:first-child{transform:rotateY(-78deg)}.door-unlocked .door-arch i:nth-child(2){transform:rotateY(78deg)}.door-unlocked .door-arch b{opacity:0;transition:opacity .3s}.secret-envelope{cursor:pointer;touch-action:manipulation}.secret-envelope:focus-visible{outline:3px solid #fce2ac}
+
+/* 4.4.47 — Christmas stationery; ornaments never cover photographs or text. */
+#detail:not(.in-flight):not(.letter-flight):has(#pieceBody:not([hidden])){
+ background:radial-gradient(ellipse at 50% 18%,#fff8ec 0%,#faeddb 62%,#f1ddc3 100%);
+ border:3px double #b98b50;border-radius:19px;box-shadow:0 20px 70px #26131f99,inset 0 0 0 4px #fff5e6;
+ padding:58px 32px 42px;max-height:94dvh;overflow:auto;
+}
+#detail:not(.in-flight):not(.letter-flight):has(#pieceBody:not([hidden]))::before{
+ content:"";position:absolute;top:2px;left:20px;right:20px;height:59px;background:url('navidad-guirnalda.svg') center top/100% auto no-repeat;pointer-events:none;
+}
+#detail:not(.in-flight):not(.letter-flight):has(#pieceBody:not([hidden]))::after{
+ content:"";display:block;height:30px;margin:8px auto -32px;max-width:580px;background:url('navidad-remate.svg') center/contain no-repeat;pointer-events:none;
+}
+#detail .close{z-index:8;position:sticky;top:0;box-shadow:0 0 0 2px #fff4e7;}
+#detail:not(.in-flight):not(.letter-flight):has(#pieceBody:not([hidden])) .close{margin-top:-38px;margin-right:-16px;}
+#detailNumber{color:#8c4657;letter-spacing:.22em;font-size:11px;}
+.detail-copy h2{overflow-wrap:anywhere;line-height:1.2;margin-top:8px}
+.detail-copy p{overflow-wrap:anywhere;white-space:pre-wrap;font-size:clamp(16px,1.6vw,18px);line-height:1.62;}
+#finalBody:not(.physical-letter){
+ position:relative;box-sizing:border-box;width:min(850px,86vw);max-width:850px;border:3px double #b98b50;border-radius:12px;
+ padding:72px clamp(20px,4vw,54px) 50px;background:radial-gradient(ellipse at 50% 15%,#fff9ec,#faedda 75%,#f3dec0);
+ box-shadow:0 15px 55px #27131d80,inset 0 0 0 4px #fff5e7;
+}
+#finalBody:not(.physical-letter)::before{content:"";position:absolute;left:12px;right:12px;top:3px;height:64px;background:url('navidad-guirnalda.svg') center top/100% auto no-repeat;pointer-events:none;}
+#finalBody:not(.physical-letter)::after{content:"";display:block;height:35px;margin:16px auto -35px;background:url('navidad-remate.svg') center/contain no-repeat;pointer-events:none;}
+#finalBody:not(.physical-letter) .letter-crest{border:3px double #b98b50;background:#fff2db;color:#8a344c;box-shadow:0 0 18px #e6b76b55;}
+#finalBody:not(.physical-letter) h2{font-size:clamp(25px,3vw,36px);line-height:1.2;}
+#finalBody:not(.physical-letter) #finalText{text-align:left;font-size:clamp(16px,1.65vw,19px);line-height:1.72;white-space:pre-wrap;}
+#detail:has(#finalBody:not([hidden])):not(.letter-flight){width:min(920px,96vw);max-width:96vw;max-height:94dvh;overflow:auto;padding:12px 16px 20px;border:0;}
+#detail:has(#finalBody:not([hidden])):not(.letter-flight)::backdrop{background:#39201fa8;backdrop-filter:blur(3px);}
+@media(max-width:600px){
+ #detail:not(.in-flight):not(.letter-flight):has(#pieceBody:not([hidden])){padding:44px 14px 34px;max-height:94dvh;}
+ #detail:not(.in-flight):not(.letter-flight):has(#pieceBody:not([hidden]))::before{left:6px;right:6px;height:40px;}
+ #detail:not(.in-flight):not(.letter-flight):has(#pieceBody:not([hidden])) .close{margin-top:-25px;margin-right:-3px;}
+ #detail:not(.in-flight):not(.letter-flight):has(#pieceBody:not([hidden]))::after{margin-bottom:-25px;}
+ #finalBody:not(.physical-letter){width:100%;padding:45px 17px 42px;}
+ #finalBody:not(.physical-letter)::before{height:42px;}
+ #finalBody:not(.physical-letter)::after{margin-bottom:-28px;}
+ #detail:has(#finalBody:not([hidden])):not(.letter-flight){padding:8px 9px 14px;}
+}
+/* Keep the target geometry identical during the existing FLIP animations. */
+#detail.in-flight:has(#pieceBody:not([hidden])){padding:58px 32px 42px;max-height:94dvh;border:3px solid transparent;}
+#detail.in-flight:has(#pieceBody:not([hidden])) .close{margin-top:-38px;margin-right:-16px;visibility:hidden;}
+#detail.in-flight:has(#pieceBody:not([hidden]))::after{content:"";display:block;height:30px;margin:8px auto -32px;visibility:hidden;}
+#detail.letter-flight:has(#finalBody:not([hidden])){width:min(920px,96vw);max-width:96vw;max-height:94dvh;padding:12px 16px 20px;border:0;}
+@media(max-width:600px){#detail.in-flight:has(#pieceBody:not([hidden])){padding:44px 14px 34px;}#detail.in-flight:has(#pieceBody:not([hidden])) .close{margin-top:-25px;margin-right:-3px;}#detail.in-flight:has(#pieceBody:not([hidden]))::after{margin-bottom:-25px;}#detail.letter-flight:has(#finalBody:not([hidden])){padding:8px 9px 14px;}}
+#finalBody:not(.physical-letter) .letter-crest{white-space:nowrap;font-size:17px;display:flex;align-items:center;justify-content:center;}
+@media(min-width:601px){#finalBody:not(.physical-letter){padding-top:62px;padding-bottom:44px;}#finalBody:not(.physical-letter) #finalText{font-size:17px;line-height:1.58;margin:14px 0 18px;}#finalBody:not(.physical-letter) .letter-crest{margin-bottom:12px;}}
