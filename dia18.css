@@ -37,3 +37,12 @@
 #reasons18 button:focus-visible{outline:3px solid #f7e7b0;outline-offset:3px}
 @media(max-width:640px){#reasons18{width:calc(100% - 14px);max-height:calc(100dvh - 14px);border-radius:17px}#reasons18 .r18-layout{grid-template-columns:1fr;gap:14px}#reasons18 .r18-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}#reasons18 .r18-envelope{aspect-ratio:1;min-height:48px}#reasons18 .r18-seal{width:18px;height:18px;font-size:11px}#reasons18 .r18-envelope strong{font-size:10px;right:4px;bottom:3px}#reasons18 .r18-paper{min-height:235px;padding:24px 18px}#reasons18 .r18-paper p{font-size:16px}#reasons18 .r18-head{margin-bottom:16px}}
 @media(prefers-reduced-motion:reduce){#reasons18 *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Day 18: isolate typography from global calendar heading rules. */
+#reasons18 .r18-head h1,#reasons18 .r18-paper h2{display:block;width:100%;max-width:100%;text-align:center!important;margin-inline:auto;align-self:center;overflow-wrap:anywhere;text-indent:0;padding-inline:0}
+#reasons18 .r18-head h1{font-size:clamp(30px,5.3vw,56px);line-height:1.08}
+#reasons18 .r18-paper{min-width:0;align-items:center}
+#reasons18 .r18-paper p,#reasons18 .r18-sign{width:100%;text-align:center;overflow-wrap:anywhere}
+#reasons18 .r18-layout{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+@media(max-width:640px){#reasons18 .r18-room{padding:14px 12px 20px}#reasons18 .r18-layout{grid-template-columns:minmax(0,1fr)}#reasons18 .r18-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}#reasons18 .r18-envelope{min-height:44px}#reasons18 .r18-paper{min-height:250px;padding:25px 17px}#reasons18 .r18-paper h2{font-size:clamp(23px,6vw,30px)}#reasons18 .r18-paper p{font-size:16px;line-height:1.55}#reasons18 .r18-head h1{font-size:clamp(28px,8vw,40px)}}
+@media(max-width:360px){#reasons18 .r18-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#reasons18 .r18-envelope{aspect-ratio:1.6}}

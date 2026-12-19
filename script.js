@@ -1,5 +1,5 @@
 const gifts = {
-  18: {version:1,title:"18 cositas que amo de ti",text:"Dieciocho razones, un solo corazoncito. ♡"},
+  18: {version:1,title:"18 cositas que amo de ti y de nuestra relación.",text:"Dieciocho razones, un solo corazoncito. ♡"},
   17: {version:1,title:"El museo de tus detallitos",text:"Feliz mesario, mi amor. ♡"},
   16: {version:2,title:"Nuestra mascotita",text:"Una mascotita para ti mi agusita ♡"},
   15: {version:1,title:"Un universo para nosotros",text:"Miremos el cielo juntitos, amor."},
