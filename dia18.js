@@ -80,9 +80,9 @@ function openReasons18(){
  if(!d){
   d=document.createElement('dialog'); d.id='reasons18';d.setAttribute('aria-labelledby','r18-title');
   d.innerHTML=`<section class="r18-room"><div class="r18-top"><span>18 de diciembre · A + M</span><button type="button" class="r18-close" aria-label="Volver al calendario">×</button></div>
-  <header class="r18-head"><span class="r18-emblem" aria-hidden="true">♡</span><h1 id="r18-title">18 cositas que amo de ti y de nuestra relación.</h1><p>Abre cada sobrecito, mi amor. Dentro te espera una razón por la que me encanta compartir mi vida contigo.</p></header>
+  <header class="r18-head"><span class="r18-emblem" aria-hidden="true">♡</span><h1 id="r18-title">18 cositas que amo de ti y de nuestra relación.</h1><p>Abre los 18 sobrecitos mi amor. Dentro te espera una razón por la que me encanta compartir mi vida contigo.</p></header>
   <div class="r18-progress"><span id="r18-count" aria-live="polite"></span><div role="progressbar" aria-label="Notitas leídas" aria-valuemin="0" aria-valuemax="18"><i></i></div></div>
-  <div class="r18-layout"><div class="r18-grid" aria-label="Dieciocho sobrecitos"></div><article class="r18-paper" tabindex="-1" aria-live="polite"><span class="r18-paper-number">♡</span><h2>Para mi Madelinda</h2><p>Escoge un sobrecito para descubrir lo que guardé dentro de él.</p><span class="r18-sign">Te amito mi amorcitooo.</span></article></div>
+  <div class="r18-layout"><div class="r18-grid" aria-label="Dieciocho sobrecitos"></div><article class="r18-paper" tabindex="-1" aria-live="polite"><span class="r18-paper-number">♡</span><h2>Para mi Madelinda</h2><p>Revisa los 18 sobrecitos para que descubras lo que guardé dentro amor.</p><span class="r18-sign">Te amito mi amorcitooo.</span></article></div>
   <button type="button" class="r18-final" disabled>💌 Abrir la cartita final</button><p class="r18-hint">Abre los 18 sobrecitos para descubrir la última carta.</p></section>`;
   document.body.append(d);
   d.querySelector('.r18-close').onclick=()=>d.close();
@@ -99,12 +99,12 @@ function openReasons18(){
   d.querySelector('[role=progressbar]').setAttribute('aria-valuenow',seen.size);
   d.querySelector('.r18-progress i').style.width=(seen.size/18*100)+'%';
   [...grid.children].forEach((b,i)=>{b.classList.toggle('r18-read',seen.has(i));b.classList.toggle('r18-selected',i===selected);b.setAttribute('aria-pressed',String(i===selected));b.setAttribute('aria-label','Sobre '+(i+1)+(seen.has(i)?', abierto':', cerrado'));});
-  final.disabled=seen.size!==18;hint.textContent=seen.size===18?'Ya puedes abrir tu cartita, amor. ♡':'Abre los 18 sobrecitos para descubrir la última carta.';
+  final.disabled=seen.size!==18;hint.textContent=seen.size===18?'Ya puedes abrir tu cartita mi espiritu de la navidad. ♡':'Abre los 18 sobrecitos para descubrir la última carta.';
  }
  function read(i){
   const [title,body]=reasons18[i];selected=i;seen.add(i);
   paper.classList.remove('r18-letter');paper.querySelector('.r18-paper-number').textContent=String(i+1).padStart(2,'0')+' / 18';
-  paper.querySelector('h2').textContent=title;paper.querySelector('p').textContent=body;paper.querySelector('.r18-sign').textContent='Te amito mi amorcitooo.';
+  paper.querySelector('h2').textContent=title;paper.querySelector('p').style.whiteSpace='';paper.querySelector('p').textContent=body;paper.querySelector('.r18-sign').textContent='Te amito mi amorcitooo.';
   paper.classList.remove('r18-reveal');void paper.offsetWidth;paper.classList.add('r18-reveal');
   refresh();persist();if(matchMedia('(max-width: 640px)').matches)paper.scrollIntoView({behavior:'smooth',block:'nearest'});
  }
@@ -114,9 +114,9 @@ function openReasons18(){
   if(seen.size!==18)return;
   selected=-1;refresh();paper.classList.add('r18-letter');
   paper.querySelector('.r18-paper-number').textContent='Para mi amorcito ♡';
-  paper.querySelector('h2').textContent='Feliz 18 de diciembre, mi amor';
-  paper.querySelector('p').textContent='OLA MI AMOOOR. Hoy quería recordarte que no te quiero solo por un motivo, ni por dieciocho. Te quiero por la personita que eres, por todo lo que hemos compartido y por todas las cositas que todavía nos quedan por vivir. Gracias por ser mi Madelinda. Espero que cada sobrecito te haya arrancado una sonrisita. Te amito muchísimo, mi copito de nieve. ♡';
-  paper.querySelector('.r18-sign').textContent='Siempre tuyo, Adam. ♡';
+  paper.querySelector('h2').textContent='FELIZ 18 DE DICIEMBRE MI NIÑA HERMOSAAAAAAA.';
+  paper.querySelector('p').style.whiteSpace='pre-line';paper.querySelector('p').textContent='OLA MI AMOOORCITOOOOO. Hoy quería recordarte varias cositas mi amorcito, decir motivos por los cuales te amito a ti y a nuestra relación. Te amito mucho amor, por ser la personita que eres, por todo lo que hemos compartido, por todo lo que he sentido en este tiempo, por ser una personita tan colaborativa, por tratarnos bien bonito SSJSJK, por demostrarme tu amor de gran manera, por ser una personita humilde, por todas las cositas que todavía nos quedan por vivir y todas las ilusiones que tenemos nosotros hacia nuestro futuro. Gracias por ser mi tú misma, siendo tú misma tienes mi corazoncito entero mi amor. Espero que cada sobrecito te haya sacado una sonrisita esas de las que a mí me gustan amor.\nTe amito muchísimo mi copito de nieve, eres la niña más bonita de este mundito y de todos los munditos existentes. ♡';
+  paper.querySelector('.r18-sign').textContent='Gracias por ser tú. ♡';
   markRead(18);final.textContent='♥ Cartita abierta';hint.textContent='Puedes volver a leer todas tus notitas cuando quieras.';paper.focus({preventScroll:true});paper.scrollIntoView({behavior:'smooth',block:'nearest'});
  };
  final.textContent='💌 Abrir la cartita final';refresh();
