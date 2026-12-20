@@ -231,7 +231,7 @@ function spawnParticle(initial=false){
  snow.append(f);
 }
 for(let i=0;i<24;i++)spawnParticle(true);
-setInterval(()=>{if(!document.hidden&&snow.children.length<30)spawnParticle()},650);
+setInterval(()=>{if(!document.hidden&&!document.body.hasAttribute("data-postal19-active")&&snow.children.length<30)spawnParticle()},650);
 
 // Playlist: archivos de audio autorizados en la carpeta musica.
 const tracks = [
@@ -496,6 +496,7 @@ try{skiesEnabled.checked=localStorage.getItem("am-theme-video")!=="off";}catch{}
 function currentTrackTheme(){if(track<0||portalPlaying||$("calendar").hidden)return null;const file=tracks[track][2];return Object.values(themeLibrary).find(t=>t.trackFile===file)||null;}
 function applyThemeTexts(themeId){for(const item of themeTextRegistry){const value=item.values[themeId]??item.values.default;if(item.el.tagName==="H1")item.el.innerHTML=String(value).replace(/\n/g,"<br>");else item.el.innerHTML=value;}}
 function syncThemeVideo(){
+ if(document.body.hasAttribute('data-postal19-active')){skiesVideo.pause();skiesVideo.hidden=true;return;}
  const theme=currentTrackTheme();
  const nextId=theme?theme.id:"";
  if(nextId!==activeThemeId){
@@ -682,5 +683,5 @@ function openMuseum17(){if(museum17Frame||!available(17))return;museum17Resume=!
 window.addEventListener('message',e=>{if(!museum17Frame||e.source!==museum17Frame.contentWindow||e.data?.channel!=='am-museo17'||(location.protocol!=='file:'&&e.origin!==location.origin))return;if(e.data.action==='read')markRead(17);if(e.data.action==='exit'){museum17Frame.remove();museum17Frame=null;document.body.style.overflow=museum17Overflow;if(museum17Resume)start();showNextAchievement();}});
 
 let postal19Frame=null,postal19Resume=false,postal19Overflow='';
-function openPostal19(){if(postal19Frame||!available(19))return;postal19Resume=!media.paused;media.pause();postal19Overflow=document.body.style.overflow;document.body.style.overflow='hidden';const f=document.createElement('iframe');f.title='Cartitas para nuestro futuro';f.dataset.postal19='true';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483647;background:#39252b';f.src='postal19/index.html?v=4458'+(localPreview?'&preview=19':'');postal19Frame=f;document.body.append(f);}
-window.addEventListener('message',e=>{if(!postal19Frame||e.source!==postal19Frame.contentWindow||e.data?.channel!=='am-postal19'||(location.protocol!=='file:'&&e.origin!==location.origin))return;if(e.data.action==='read')markRead(19);if(e.data.action==='exit'){postal19Frame.remove();postal19Frame=null;document.body.style.overflow=postal19Overflow;if(postal19Resume)start();showNextAchievement();}});
+function openPostal19(){if(postal19Frame||!available(19))return;document.body.setAttribute('data-postal19-active','');syncThemeVideo();postal19Overflow=document.body.style.overflow;document.body.style.overflow='hidden';const f=document.createElement('iframe');f.title='Cartitas para nuestro futuro';f.dataset.postal19='true';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483647;background:#39252b';f.src='postal19/index.html?v=4459'+(localPreview?'&preview=19':'');postal19Frame=f;document.body.append(f);}
+window.addEventListener('message',e=>{if(!postal19Frame||e.source!==postal19Frame.contentWindow||e.data?.channel!=='am-postal19'||(location.protocol!=='file:'&&e.origin!==location.origin))return;if(e.data.action==='read')markRead(19);if(e.data.action==='exit'){postal19Frame.remove();postal19Frame=null;document.body.style.overflow=postal19Overflow;document.body.removeAttribute('data-postal19-active');syncThemeVideo();showNextAchievement();}});
