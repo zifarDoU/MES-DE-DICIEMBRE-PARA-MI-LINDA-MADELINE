@@ -13,6 +13,7 @@ precision mediump float;
 varying vec3 pos,norm,col;varying float mat;uniform vec3 eye;uniform float inside;uniform vec3 fogColor;uniform float tick;uniform sampler2D photo;varying vec2 uv;
 float hash(vec2 p){p=mod(p,vec2(53.,41.));return fract(sin(dot(p,vec2(127.1,311.7)))*4375.8545);}
 void main(){vec3 N=normalize(norm),base=col;float grain=1.;if(mat>.5&&mat<1.5)grain=.93+.055*sin(pos.z*26.+sin(pos.x*3.)*2.)+.018*hash(floor(pos.xz*47.));if(mat>1.5&&mat<2.5)grain=.94+.035*sin(pos.x*60.)*sin(pos.z*60.);
+grain=mix(grain,1.,smoothstep(6.,20.,distance(pos,eye)));
 float diffuse=max(0.,dot(N,normalize(vec3(-.4,.8,.5))));vec3 lit=base*grain*(vec3(.48,.54,.68)+.45*diffuse);
 if(inside>.5&&abs(pos.x)<2.6&&abs(pos.z)<7.7){lit=base*grain*(vec3(.62,.50,.42)+.35*diffuse);for(int i=0;i<4;i++){vec3 l=vec3(0.,3.35,-5.4+3.6*float(i))-pos;float atten=1./(1.+.55*dot(l,l));lit+=base*vec3(1.0,.73,.38)*atten*(.25+.85*max(0.,dot(N,normalize(l))));}}
 if(mat>5.5){vec3 tex=texture2D(photo,uv).rgb;lit=tex*vec3(1.04,.92,.79);}
@@ -52,8 +53,9 @@ const carriage=mesh(()=>{
  box(1.44,.47,-6.37,1.15,.84,.83,wood,1);box(1.44,.94,-6.37,1.17,.085,.88,gold);for(let i=0;i<3;i++){box(1.12+i*.33,1.12,-6.37,.25,.29,.28,i===1?green:red);box(1.12+i*.33,1.124,-6.37,.05,.30,.29,gold);}
  });
 const exterior=mesh(()=>{ // carriage body + locomotive, made of true 3D geometry
- box(0,.68,0,4.65,.36,15.2,'#292b31');box(0,1.10,0,4.55,.66,15.15,red,1);
- for(let s of [-1,1]){box(s*2.32,1.24,0,.045,.09,15.2,gold);box(s*2.32,.78,0,.05,.10,15.2,gold);for(let k=0;k<6;k++){let z=-6+k*2.4;sphere(s*1.82,.27,z,.48,'#252b31',0,1,.36,1);sphere(s*2.0,.27,z,.27,gold,0,1,.29,1);}}
+ // The carriage shell is rendered once, above a separate chassis. No overlapping solid body.
+ box(0,.18,0,4.65,.20,15.18,'#292b31');
+ for(let s of [-1,1]){box(s*2.38,1.72,0,.045,.075,15.14,gold);box(s*2.38,.61,0,.045,.075,15.14,gold);for(let k=0;k<6;k++){let z=-6+k*2.4;sphere(s*1.88,.34,z,.40,'#252b31',0,1,.36,1);sphere(s*2.04,.34,z,.24,gold,0,1,.29,1);}}
  box(0,.84,-11.0,4.25,.48,6.8,'#30323a');box(0,1.48,-9,3.75,1.2,2.4,red);box(0,2.65,-9,3.75,1.1,2.4,red);box(0,3.28,-9,4.05,.29,2.67,dark);for(let side of [-1,1])box(side*1.89,2.63,-9,.06,.75,1.25,'#f5c17d',4);
  // long boiler laid along z from circular tube segments
  for(let j=0;j<7;j++){let z=-10.5-j*.52;for(let i=0;i<24;i++){let a=i*Math.PI/12,b=(i+1)*Math.PI/12;quad([1.28*Math.cos(a),2.02+1.28*Math.sin(a),z],[1.28*Math.cos(b),2.02+1.28*Math.sin(b),z],[1.28*Math.cos(b),2.02+1.28*Math.sin(b),z-.53],[1.28*Math.cos(a),2.02+1.28*Math.sin(a),z-.53],j%3===0?'#b89b66':'#35424a');}}
@@ -78,6 +80,26 @@ const station=mesh(()=>{box(5,.03,-1,4.4,.60,22,'#997b6a',1);box(3.02,.35,-1,.15
  box(6.6,3.87,-1,3.5,.19,22.1,green);box(6.6,4.04,-1,3.6,.15,22.1,snow);for(let z=-9;z<10;z+=6){box(6.1,.63,z,1.5,.14,.57,wood,1);box(6.1,1.05,z-.29,1.5,.5,.10,wood,1);for(let q of [-1,1])box(6.1+q*.57,.32,z,.12,.65,.18,dark);}
  for(let i=0;i<4;i++)cabin(11.5+i%2*4.2,-8+i*5,i%2);pine(9.5,13.5,4.4);for(let i=0;i<12;i++){let a=i*2.4,r=.9-(i%5)*.13;sphere(9.5+Math.cos(a)*r,1.1+(i%5)*.56,13.5+Math.sin(a)*r,.09,'#f8c573',4);} 
  });
+const arrivalDecor=mesh(()=>{
+ // Snowy pedestrian platform, low edging and warm lanterns on both ends.
+ box(-6.4,-.13,-4.5,4.6,.18,24,'#aa9a8f',1);
+ for(let z=-15;z<=7;z+=2){box(-4.2,-.015,z,.20,.13,1.88,'#d8c5ad');}
+ for(let z of [-15,6]){
+   box(-7.8,.78,z,.19,1.72,.19,dark);box(-7.8,.02,z,.55,.23,.55,dark);light(-7.8,1.80,z);
+   box(-6.2,.43,z,1.05,.16,2.2,wood,1);
+   box(-6.65,.77,z,.12,.61,2.2,wood,1);
+   for(let q of [-1,1])box(-6.2,.17,z+q*.83,.13,.40,.13,dark);
+ }
+ // A low snow-dusted fence, without blocking the train or the boarding button.
+ for(let z=1;z<=15;z+=2){box(-10,.40,z,.16,.90,.16,dark);box(-10,.88,z,.23,.10,.23,snow);if(z<15){box(-10,.30,z+1,.11,.12,1.9,wood);box(-10,.62,z+1,.11,.12,1.9,wood);}}
+ for(let [x,z,h] of [[-12,11,2.4],[-13,17,3.1],[10,-21,3.3],[14,-17,2.7]])pine(x,z,h);
+ for(let [x,z,c] of [[-7.8,7.6,red],[-7.1,7.9,green],[-7.8,8.35,'#b88b57'],[-8,-16,green],[-7.3,-16,red]]){
+   box(x,.23,z,.61,.53,.60,c);box(x,.235,z,.11,.54,.612,gold);box(x,.235,z,.62,.54,.10,gold);
+ }
+ for(let [x,z] of [[-11,-16],[-11,9],[-8,11],[-5,14],[9,-18],[11,-14]]){
+   sphere(x,-.21,z,.63,snow,0,.30,1.4,1.0);
+ }
+});
 const village=mesh(()=>{for(let i=0;i<4;i++){let z=-15+i*10; cabin(8.5,z,i%2);posterFrame(6.72,1.35,z,2);cabin(14,z+4,(i+1)%2);}for(let z=-17;z<19;z+=8){box(5.2,1.2,z,.14,2.4,.14,dark);light(5.2,2.55,z);}});
 const lake=mesh(()=>{box(13,-.18,0,14,.12,40,'#536f80');for(let i=0;i<12;i++){let x=6.5+rand()*12,z=(rand()-.5)*36;box(x,-.11,z,.035,.015,.5+rand()*2,'#a4b9c6');}});
 const finalScene=mesh(()=>{for(let i=0;i<4;i++){let z=-15+i*10;cabin(8.7,z,1);posterFrame(6.92,1.35,z,3);cabin(14,z+4,i%2);}for(let i=0;i<5;i++){let z=-16+i*8;box(5.1,1.6,z,.12,3.2,.12,dark);light(5.1,3.31,z);}for(let i=0;i<12;i++){let a=i*Math.PI/6;sphere(10+Math.cos(a)*1.6,4.5+Math.sin(a)*1.6,-4,.12,'#ffcf79',4);}});
@@ -94,9 +116,9 @@ function frame(t){if(gl.isContextLost())return;try{state=window.train20State();c
  const wait=mobile?31:16;if(ready&&t-lastDraw<wait){requestAnimationFrame(frame);return;}let elapsed=t-lastDraw;lastDraw=t;let dt=Math.min(.12,(t-last)/1000||0);last=t;
  if(active&&ready&&mobile){if(elapsed>48)slow++;else slow=Math.max(0,slow-1);if(slow>=12){quality=Math.max(.66,quality-.1);slow=0;}}
  const ratio=Math.min(devicePixelRatio||1,mobile?1:1.30)*quality;let w=Math.max(1,Math.round(host.clientWidth*ratio)),h=Math.max(1,Math.round(host.clientHeight*ratio));if(w*h>1500000){let sc=Math.sqrt(1500000/(w*h));w=Math.round(w*sc);h=Math.round(h*sc);}drawnVertices=0;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);let e,c;
- if(platform){e=[-17+Math.sin(yaw)*2.5,6.0,-22+Math.cos(yaw)*1.4];c=[0,1.55,-6.5];}else if(state.view==='window'){e=[.52,1.93,3];c=[4,2.06,2.7+yaw*3];}else if(state.view==='left'){e=[.08,2.00,4.1];c=[-3,1.8,1+yaw*4];}else if(state.view==='right'){e=[-.08,2,4.1];c=[3,1.8,1+yaw*4];}else if(state.view==='final'){e=[0,2.05,0];c=[1.15,1.55,-6.2];}else{e=[0,2.15,6.9];c=[Math.sin(yaw)*3,1.75,-4.9];}
+ if(platform){e=[-17+Math.sin(yaw)*2.5,6.0,-22+Math.cos(yaw)*1.4];c=[0,1.55,-6.5];}else if(state.view==='window'){e=[.30,2.02,3];c=[4,2.06,2.7+yaw*3];}else if(state.view==='left'){e=[.08,2.00,4.1];c=[-3,1.8,1+yaw*4];}else if(state.view==='right'){e=[-.08,2,4.1];c=[3,1.8,1+yaw*4];}else if(state.view==='final'){e=[0,2.05,0];c=[1.15,1.55,-6.2];}else{e=[0,2.15,6.9];c=[Math.sin(yaw)*3,1.75,-4.9];}
  if(state.stage==='travel'){const speed=Math.min(1,state.journey*8,(1-state.journey)*8+.08);offset=(offset+dt*8*speed)%40;}
- let f=lastPlatform!==platform?1:1-Math.exp(-dt*5);lastPlatform=platform;for(let i=0;i<3;i++){eye[i]+=(e[i]-eye[i])*f;target[i]+=(c[i]-target[i])*f;}const ar=w/h,zoom=1/Math.tan((ar<1.15?76:61)*Math.PI/360),near=.055,far=100,proj=[zoom/ar,0,0,0,0,zoom,0,0,0,0,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0],vp=mul(proj,look(eye,target)),sky=skies[state.current]||skies[0];gl.clearColor(...sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform3fv(loc.eye,eye);gl.uniform3fv(loc.fogColor,sky);gl.uniform1f(loc.inside,platform?0:1);gl.uniform1f(loc.tick,t*.001);
+ let f=lastPlatform!==platform?1:1-Math.exp(-dt*5);lastPlatform=platform;for(let i=0;i<3;i++){eye[i]+=(e[i]-eye[i])*f;target[i]+=(c[i]-target[i])*f;}const ar=w/h,zoom=1/Math.tan((ar<1.15?76:61)*Math.PI/360),near=platform?.40:.09,far=100,proj=[zoom/ar,0,0,0,0,zoom,0,0,0,0,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0],vp=mul(proj,look(eye,target)),sky=skies[state.current]||skies[0];gl.clearColor(...sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform3fv(loc.eye,eye);gl.uniform3fv(loc.fogColor,sky);gl.uniform1f(loc.inside,platform?0:1);gl.uniform1f(loc.tick,t*.001);
  const shifting=state.stage==='travel'?offset:platform?0:offset;
  gl.uniform1i(loc.photo,0);for(let tile=-1;tile<=1;tile++){const off=[0,0,tile*40+shifting];draw(ground,vp,off);draw(distant,vp,off);
  if(platform){draw(platformForest,vp,off);continue;}
@@ -108,8 +130,8 @@ function frame(t){if(gl.isContextLost())return;try{state=window.train20State();c
  if(stop===3)draw(finalScene,vp,off);
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,textures[stop]);for(const pos of posterSets[stop])draw(photoMesh,vp,[pos[0],pos[1],pos[2]+off[2]]);
  }
- if(platform){draw(station,vp);draw(exterior,vp);}
- draw(carriage,vp);
+ if(platform){draw(station,vp);draw(arrivalDecor,vp);draw(exterior,vp);}
+ draw(carriage,vp,platform?[0,.55,0]:[0,0,0]);
  rendered++;if(rendered%30===0||!ready)window.train20RenderStats={mobile,quality,width:w,height:h,vertices:drawnVertices,frames:rendered};if(!ready){ready=true;loading.hidden=true;canvas.dataset.ready='true';}
  requestAnimationFrame(frame);}catch(e){console.error(e);fallback();}}
 requestAnimationFrame(frame);
