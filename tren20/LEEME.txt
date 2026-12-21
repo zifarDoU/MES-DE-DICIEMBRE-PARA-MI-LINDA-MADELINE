@@ -1,0 +1,20 @@
+DÍA 20 · V4.4.61 — A + M
+
+PERSONALIZAR
+- Música: reemplaza audio/musica.mp3 por tu canción con el mismo nombre.
+- Efectos propios: audio/tren-movimiento.mp3 (bucle) y audio/tren-frenado.mp3.
+- Fotos: sustituye imagenes/recuerdo-1.jpg a recuerdo-4.jpg sin cambiar nombres.
+  1 = El comienzo, 2 = Las pequeñas cositas, 3 = Nuestra Navidad, 4 = Nuestro futuro.
+  Se muestran en los carteles/cuadros del recorrido y al abrir cada carta.
+  Si estás probando abriendo index.html directamente como archivo local en Windows,
+  ejecuta actualizar-fotos.bat después de cambiar las fotos: el navegador puede
+  restringir las texturas WebGL de archivos locales. El script solamente reconstruye
+  imagenes-fallback.js a partir de los cuatro JPG; no modifica nada más.
+  En GitHub Pages o en servidor local HTTP no es necesario ejecutar el script.
+  Para probar con HTTP: desde la carpeta principal del calendario, python -m http.server
+  y luego http://localhost:8000/index.html?preview=20
+- Textos y carta final: game.js (const stops y texto final en render()).
+
+La versión conserva la estructura del calendario, desbloqueo 21:00 Ecuador y sus claves
+de guardado. La música del calendario se pausa al abrir el tren y se reanuda si estaba
+sonando cuando sales. El audio del tren se activa al primer toque permitido.

@@ -1,15 +1,17 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#17232a"><title>El tren de nuestra historia · A+M</title><link rel="stylesheet" href="style.css?v=4460"></head><body>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#17232a"><title>El tren de nuestra historia · A+M</title><link rel="stylesheet" href="style.css?v=4461"></head><body>
 <main><section id="world" aria-label="Escenario interactivo del tren">
 <div id="loading">Preparando el tren…</div><div class="cinema"></div><div class="snow" id="snow"></div>
 <header><button id="exit" class="glass">← Calendario</button><span class="brand">A ♡ M <small>· EXPRESS DE NAVIDAD</small></span><button id="sound" class="glass" aria-pressed="true">♫ Sonido</button></header>
 <div id="stationTitle" class="stationTitle"><span>ANDÉN · 20 DIC</span><h1>El tren de nuestra historia</h1><p>Un viaje para mi Madelinda.</p></div>
 <div id="camera" class="camera" hidden><button id="left" aria-label="Mirar a la izquierda">‹</button><button id="center">Vagón</button><button id="window">Ventana</button><button id="right" aria-label="Mirar a la derecha">›</button></div>
-<div id="hotspot" class="hotspot" hidden><button id="inspect">✦ Abrir recuerdo</button></div>
+<div id="hotspot" class="hotspot"><button id="inspect">Subir al tren →</button></div>
 <div class="worldstatus"><span id="status">El tren está esperando por ti…</span><span id="clock">20 · XII · 2026</span></div>
+<dialog id="letterDialog" class="letter-dialog" aria-labelledby="letterTitle"><article class="letter-paper"><button id="letterClose" class="letter-close" aria-label="Cerrar carta">×</button><div class="letter-stamp">A ♡ M</div><div id="letterLabel" class="letter-label"></div><h2 id="letterTitle"></h2><img id="letterImage" alt="Recuerdo de esta estación" hidden><div id="letterText"></div><p class="letter-sign">Con amor, Adam ♡</p><button id="letterConfirm" class="letter-confirm">Cerrar cartita</button></article></dialog>
+<audio id="trainMusic" src="audio/musica.mp3" loop preload="metadata"></audio><audio id="trainMoving" src="audio/tren-movimiento.mp3" loop preload="auto"></audio><audio id="trainStopping" src="audio/tren-frenado.mp3" preload="auto"></audio>
 </section>
 <aside class="panel"><div class="topline"><span class="eyebrow">BOLETO PERSONAL</span><span id="count">0 / 4 recuerdos</span></div>
 <div class="ticket"><div class="ticket-head"><span>EXPRESS</span><span>♡</span></div><div class="ticket-name">Madeline</div><div class="ticket-sub">Pasajera especial · A + M</div><div class="ticket-bottom"><span>20 DIC 2026</span><span>CLASE AMORCITO</span></div></div>
 <nav id="route" aria-label="Estaciones"></nav>
 <div id="story"><span class="eyebrow" id="chapter">BIENVENIDA A BORDO</span><h2 id="heading">¿Nos vamos, mi amor?</h2><p id="copy">Guarda tu boleto, sube al vagón y acompáñame por cuatro paradas de nuestra historia.</p><div id="memory" hidden></div><div id="progress" hidden><div></div></div><button id="action" class="primary">Subir al tren →</button><button id="replay" class="secondary" hidden>Volver a recorrer el tren</button></div>
 <footer>Destino final: nuestro futuro. ♡</footer></aside></main>
-<script src="game.js?v=4460"></script><script src="scene.js?v=4460"></script></body></html>
+<script src="game.js?v=4461"></script><script src="imagenes-fallback.js?v=4461"></script><script src="scene.js?v=4461"></script></body></html>
