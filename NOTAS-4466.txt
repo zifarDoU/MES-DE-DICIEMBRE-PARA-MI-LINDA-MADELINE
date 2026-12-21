@@ -1,0 +1,36 @@
+AM V4.4.66 — Nuestro arbolito (WebGL)
+Base: AM V4.4.65-Arbolito-Pulido.
+
+INSTALACIÓN
+Extraer en la raíz del repositorio, reemplazando index.html, arbol3d.js y arbol3d.css.
+Se agrega arbol3d-fallback.js para navegadores que no permiten WebGL.
+script.js queda exactamente igual a V4.4.65 y no se incluye: mantiene logros, progreso, secretos,
+desbloqueos y el día 21 a las 21:00 (Ecuador). No se incluyen imágenes, música ni recursos anteriores.
+Para probar localmente, servir el repositorio por HTTP y usar ?preview=20; no borra el progreso.
+
+RECOMPENSAS
+Cada día completado y cada logro conseguido se conserva en la colección con su identidad.
+Las esferas y adornos especiales se dibujan solamente cuando se reciben los datos de progreso.
+La guirnalda aparece con el logro de siete regalos; la iluminación adicional con el logro final.
+La estrella superior solamente aparece cuando se completa el día 24 (regla original).
+Los regalos del suelo solamente aparecen con el logro de completar los 25 regalos.
+Los cuatro secretos mantienen forma de huevo y el mismo identificador, sin revelar los bloqueados.
+La rotación muestra las ramas de atrás; la colección permite consultar todos los adornos sin girar.
+Los datos de progresión nunca se escriben desde el nuevo renderizador.
+
+PRUEBAS
+- Sintaxis JavaScript validada con Node.
+- Comparación textual de script.js: idéntico a V4.4.65, y definiciones de logros/horarios
+  idénticos a V4.4.63 antes de los cambios del árbol.
+- Renderizado real con Mesa/OpenGL ES 2, shaders y mallas usados por WebGL, sin errores:
+  escritorio 650 x 676 y representación móvil 360 x 374; inspección visual.
+- Fixtures: 0 adornos (sin estrella, guirnaldas ni regalos); 41 adornos (sin estrella ni regalos);
+  52 adornos finales (estrella, luces y regalos). No son datos reales de Madeline.
+- Pruebas de estado con DOM simulado: colección y rotación.
+- Mobile: resolución limitada a DPR 1,25, LOD reducido, límite aproximado de 30 renderizados/s,
+  pausa fuera de pantalla y en pestañas ocultas, respeto a movimiento reducido.
+- No se ejecutó la página integrada en Chrome: ejecutable local ausente; navegador remoto
+  rechazó la conexión a localhost. No se midieron FPS en teléfono real ni se verificó Safari.
+  Hacer una prueba final en GitHub Pages con un móvil antes de confirmar el despliegue.
+
+COMMIT SUGERIDO: AM V4.4.66 - Christmas Tree WebGL Diorama
