@@ -33,3 +33,11 @@ header{max-width:1660px}main{max-width:1660px;gap:clamp(16px,2vw,30px);grid-temp
  .scene{width:100%;max-width:calc((100dvh - 112px) * 1.3333);justify-self:center}
 }
 @media(max-width:780px){.scene{width:100%;max-width:none}}
+/* V4.4.72: final dedication has a scrollable reading area, actions remain in view. */
+dialog#letter{width:min(625px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:hidden}
+#letter article{display:flex;flex-direction:column;max-height:calc(100dvh - 24px);overflow:hidden;gap:0}
+#letter article>:not(#letter-text){flex-shrink:0}
+#letter h2{margin:12px 0 9px}
+#letter-text{overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ba8577 #f1ddbc;padding-right:8px;margin:10px 0;overflow-wrap:anywhere}
+#letter .sign{margin:9px 0 14px}
+@media(max-width:780px){#letter article{padding:20px}#letter h2{font-size:25px}#letter-text{font-size:15px;line-height:1.49}#letter .sign{font-size:14px;margin:7px 0 10px}#letter .seal{width:45px;height:45px;margin-bottom:8px}}
