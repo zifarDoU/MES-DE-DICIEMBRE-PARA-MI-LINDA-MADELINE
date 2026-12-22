@@ -26,3 +26,10 @@ header{max-width:1660px}main{max-width:1660px;gap:clamp(16px,2vw,30px);grid-temp
  .primary,.secondary,.fill-button{padding:8px 12px;min-height:38px}.footnote{margin-top:6px}.certificate{padding:8px;margin:7px 0}
 }
 @media(max-width:780px){.cut-controls .meter{margin-block:5px 7px}.cut-controls .fill-button{min-height:44px}}
+/* V4.4.71 — fix collapsed grid item: canvas participates in normal flow. */
+.scene{width:100%;min-width:0;height:auto;aspect-ratio:auto;justify-self:stretch;align-self:start}
+.scene canvas{position:relative;inset:auto;display:block;width:100%;height:auto;aspect-ratio:920/690;max-width:100%;vertical-align:top}
+@media(min-width:781px){
+ .scene{width:100%;max-width:calc((100dvh - 112px) * 1.3333);justify-self:center}
+}
+@media(max-width:780px){.scene{width:100%;max-width:none}}

@@ -1,0 +1,4 @@
+AM V4.4.71 — Hotfix de presentación de la fábrica.
+Extraer en raíz sobre V4.4.70. El canvas ahora ocupa espacio normal en el documento, con ancho explícito y proporción original 920:690. El contenedor deja de depender de hijos posicionados absolutamente para calcular dimensiones. Cambio de caché para aplicar CSS nuevo.
+No modifica el gameplay de V4.4.70, música, fotografías, dedicatoria, árbol, progreso, logros ni horarios.
+Validación: HTML/CSS inspeccionados, sintaxis del script principal y pruebas simuladas del flujo Canvas de V4.4.70 pasaron. Chromium local no ejecutable, por lo que falta confirmar visualmente el ajuste en el navegador del usuario.
