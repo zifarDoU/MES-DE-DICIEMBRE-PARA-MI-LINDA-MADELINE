@@ -1,0 +1,7 @@
+AM V4.4.69 — fábrica de peluchitos, rework visual y de gameplay.
+Extraer sobre V4.4.68 en la raíz del calendario y aceptar reemplazo. Conservar el resto de archivos.
+Cambios: kit inicial, molde de tela, relleno progresivo visible, máquina animada, corazón animado y cinco puntadas interactivas, accesorios elegibles en el escenario, decoración navideña, destellos y mobiliario, interfaz adaptada a móvil. El taller sigue siendo Canvas 2D, con caché del peluche y límite de 24 FPS móvil/30 escritorio.
+No se incluyen ni se sobrescriben dedicatoria.js, fotografías, música, árbol 3D o guardados. El progreso de la fábrica mantiene la clave anterior; se migran guardados antiguos con corazón colocado a costurita completada para no obligar a repetir.
+Día 21: 21/12/2026 23:00 Ecuador; día 22: 22/12/2026 21:00 (solo horario).
+Pruebas: sintaxis JS, flujo de etapas con Canvas nativo y DOM simulado, controles de escena, renderizado visual de las etapas, PNG generado, mensaje de carta, almacenamiento, recarga y migración de guardado anterior. Chromium no estaba ejecutable; no se validó navegador completo ni FPS/táctil en un dispositivo físico.
+Prueba local: index.html?preview=21 en localhost; seleccionar el día 21. El preview no escribe el progreso real.
