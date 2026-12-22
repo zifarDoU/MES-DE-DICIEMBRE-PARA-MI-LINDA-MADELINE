@@ -1,8 +1,0 @@
-AM V4.4.68 — Nuestra fábrica de peluchitos (21 de diciembre)
-PARCHE INCREMENTAL: extraer en la raíz del calendario sobre V4.4.67 y aceptar reemplazar index.html, script.js y arbol3d.js. Conservar todos los otros archivos, incluidos arbol3d.css y arbol3d-fallback.js de V4.4.67.
-Día 21: 21/12/2026 23:00 Ecuador continental (UTC-5).
-Día 22: 22/12/2026 21:00 Ecuador continental (UTC-5). Solo se ha configurado la hora; su contenido queda pendiente.
-Prueba local: abrir index.html?preview=21 en localhost y seleccionar el día 21. El modo preview de la fábrica no escribe progreso real. No usar preview en producción.
-La nueva carta puede editarse en peluches21/dedicatoria.js. Los sonidos son tonos originales generados por Web Audio. No se incluyen ni reemplazan canciones, fotos o recursos personalizados.
-Al terminar la carta se marca el día como leído, se obtiene la esfera y el logro «Un abrazito para siempre ♡» con osito. El resto de las condiciones del árbol se conserva. La fábrica guarda su estado en una clave separada.
-Pruebas realizadas: sintaxis JS; renderizado real del Canvas mediante @napi-rs/canvas (inspección visual); flujo de las siete etapas con DOM simulado; certificado PNG generado, llamada de descarga, mensaje de finalización; preview sin almacenamiento; persistencia y recarga; comprobación de timestamps de días 20–22 y condición del logro. No se logró ejecutar Chromium real en este entorno, así que no se han comprobado navegador completo, táctil físico, FPS ni la descarga en un teléfono real. El taller usa Canvas 2D, no WebGL: caché de peluche, límite de 24 FPS móvil/30 escritorio, detención al ocultar la página y sin bibliotecas de red.
