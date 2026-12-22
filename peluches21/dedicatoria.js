@@ -1,0 +1,2 @@
+/* Cambia únicamente el texto entre comillas si quieres personalizar la carta final. */
+window.plushLetter="FELIZ 21 DE DICIEMBRE MI NIÑA BELLAAAAAA. ♡\n\nQuería hacerte un regalito que pudieras construir tú mismita, desde la primera puntadita hasta el último detallito. Ojalá este peluchito te acompañe cuando necesites un abrazito y te recuerde que, aunque no siempre pueda estar al ladito tuyo, te llevo siempre en mi corazoncito.\n\nGracias por hacer mi diciembre tan especial, mi copito de nieve. Te amito muchísimo, mi Madelinda. ♡";
