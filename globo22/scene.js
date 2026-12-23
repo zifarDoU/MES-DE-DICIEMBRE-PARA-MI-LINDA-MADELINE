@@ -19,7 +19,7 @@ function createScene(gl){
  // Brass medallion on the front and a stitched heart motif.
  box(0,-.27,.64,.54,.31,.03,'#d5a06d');function mark(a){let p=(i)=>{let z=i*tau/40,x=16*Math.sin(z)**3/16*.54,y=(13*Math.cos(z)-5*Math.cos(2*z)-2*Math.cos(3*z)-Math.cos(4*z))/17*.55,t=.56+y/4.65;return envelope(t,a+x/2.05,.025)};for(let i=0;i<40;i++)rod(p(i),p(i+1),.019,'#ffe4ac')}mark(Math.PI/2);mark(-Math.PI/2);
  });
- const flame=mesh(()=>{for(let i=0;i<3;i++){let x=(i-1)*.105;ell(x,.82,0,.125,.36,.12,'#fb9c45',1,10,8);ell(x,.75,.025,.078,.23,.08,'#ffedad',1,10,6)}});
+ const flame=mesh(()=>{for(let i=0;i<3;i++){let x=(i-1)*.065;ell(x,.755,0,.085,.18,.085,'#fb9c45',1,10,8);ell(x,.70,.012,.052,.12,.052,'#ffedad',1,10,6)}});
  function height(x,z){return .21*Math.sin(x*.17)*Math.cos(z*.14)+.009*Math.max(0,Math.hypot(x,z)-16)**1.25}
  const ground=mesh(()=>{let step=4,N=mobile?18:22;for(let i=-N;i<N;i++)for(let j=-N;j<N;j++){let x=i*step,z=j*step;let p=(x,z)=>[x,height(x,z),z];quad(p(x,z),p(x,z+step),p(x+step,z+step),p(x+step,z),i%2===j%2?'#e6d6d9':'#e4d1d6')}
  // road and the launch platform.
@@ -43,7 +43,7 @@ function createScene(gl){
  const clouds=Array.from({length:mobile?22:36},(_,i)=>({x:(rand()-.5)*68,z:(rand()-.5)*68,y:5+rand()*28,s:.7+rand()*1.4})).filter(c=>Math.hypot(c.x,c.z)>6);
  function draw(m,o,angle=0,s=1){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);[3,3,3,1].forEach((n,i)=>{if(A[i]>=0){gl.enableVertexAttribArray(A[i]);gl.vertexAttribPointer(A[i],n,gl.FLOAT,false,40,[0,12,24,36][i])}});gl.uniform3fv(U.offset,o);gl.uniform1f(U.turn,angle);gl.uniform1f(U.scaleY,s);gl.drawArrays(gl.TRIANGLES,0,m.n)}
  return {draw(t,state){const {alt,travel,angle,pitch,phase,fire,celebrate}=state;const w=gl.canvas.width,h=gl.canvas.height,a=w/h;gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);let narrow=a<.8,r=narrow?14.3:11.8;r+=phase*.65+(celebrate?2.3:0);let focus=[0,2.2,0],eye=[Math.sin(angle+.25)*r,3.9+pitch-phase*2.6,Math.cos(angle+.25)*r],f=1/Math.tan(.47),vp=mul([f/a,0,0,0,0,f,0,0,0,0,-1.0005,-1,0,0,-.16,0],look(eye,focus));gl.uniformMatrix4fv(U.vp,false,vp);gl.uniform3fv(U.eye,eye);gl.uniform1f(U.shade,phase*.83);gl.uniform3fv(U.fog,state.fog);let driftX=Math.sin(travel*.035)*5,driftZ=travel*.28;
- draw(mountains,[-driftX,-alt-1.05,-driftZ]);draw(ground,[-driftX,-alt-1.05,-driftZ]);for(let c of clouds){let x=c.x-driftX,z=c.z-driftZ;while(z<-36)z+=72;if(Math.hypot(x,z)<6.5)continue;draw(cloud,[x,c.y-alt,z],c.x*.13,c.s)}let y=Math.sin(t*.0013)*.085;draw(balloon,[0,y,0],Math.sin(t*.0008)*.035);if(fire>0)draw(flame,[0,y+(1-fire)*.1,0],0,.87+Math.sin(t*.022)*.12);
+ draw(mountains,[-driftX,-alt-1.05,-driftZ]);draw(ground,[-driftX,-alt-1.05,-driftZ]);for(let c of clouds){let x=c.x-driftX,z=c.z-driftZ;while(z<-36)z+=72;if(Math.hypot(x,z)<6.5)continue;draw(cloud,[x,c.y-alt,z],c.x*.13,c.s)}let y=Math.sin(t*.0013)*.085;draw(balloon,[0,y,0],Math.sin(t*.0008)*.035);if(fire>0)draw(flame,[0,y,0],Math.sin(t*.0008)*.035,.96+Math.sin(t*.022)*.035);
  return vp;
  },triangles:(balloon.n+ground.n+mountains.n+cloud.n*clouds.length+flame.n)/3};
 }
