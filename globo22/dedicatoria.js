@@ -1,0 +1,2 @@
+const recuerdos=[['Nuestro despegue','Cada aventura es más bonita si estoy contigo. ♡'],['Entre nubecitas','Gracias por llenar mis días de color, amorcito.'],['Un cielo para nosotros','Quiero seguir descubriendo el mundo a tu ladito.'],['Nuestro horizonte','Aún nos quedan tantos lugares y sueños por compartir. ♡']];
+const carta='FELIZ 22 DE DICIEMBRE MI AMORCITO. ♡\n\nQuiero que sigamos viajando juntitos, descubriendo nuevos lugares y haciendo recuerdos. Gracias por ser mi lugar favorito, incluso por encima de las nubecitas. Te amito, Madelinda. ♡';
